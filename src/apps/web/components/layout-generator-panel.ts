@@ -332,11 +332,6 @@ export class LayoutGeneratorPanel extends LitElement {
             </div>
           `
         : nothing}
-
-      <div class="nav-links">
-        <a href="${base}editor/">Back to editor</a>
-        <a href="${base}onboarding/">Inventory settings</a>
-      </div>
     `;
   }
 }

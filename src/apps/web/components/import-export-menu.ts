@@ -15,41 +15,103 @@ export class ImportExportMenu extends LitElement {
   private message = '';
 
   static override styles = css`
-    .group {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      align-items: center;
+    details {
+      position: relative;
     }
 
-    button,
-    label.button {
+    summary,
+    button {
       padding: 0.4rem 0.75rem;
       border: 1px solid #ccc;
       border-radius: 0.375rem;
       background: #fff;
       font: inherit;
       cursor: pointer;
-      display: inline-block;
     }
 
-    button:hover,
-    label.button:hover {
+    summary:hover,
+    button:hover {
       background: #f5f5f5;
     }
 
-    input[type='file'] {
-      display: none;
+    .menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.25rem);
+      z-index: 10;
+      display: grid;
+      min-width: 10rem;
+      padding: 0.25rem;
+      border: 1px solid #ddd;
+      border-radius: 0.5rem;
+      background: #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .menu button {
+      border: none;
+      text-align: left;
     }
 
     .message {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      background: #1b5e20;
+      color: #fff;
       font-size: 0.875rem;
-      color: #2e7d32;
-      margin-top: 0.35rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      z-index: 1001;
+    }
+
+    .message.error {
+      background: #b71c1c;
     }
   `;
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('pointerdown', this.handleOutsidePointer);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener('pointerdown', this.handleOutsidePointer);
+  }
+
+  private handleOutsidePointer = (event: Event): void => {
+    if (!event.composedPath().includes(this)) {
+      this.closeMenu();
+    }
+  };
+
+  private closeMenu(): void {
+    this.renderRoot.querySelector('details')?.removeAttribute('open');
+  }
+
+  private handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeMenu();
+      this.renderRoot.querySelector('summary')?.focus();
+    }
+  }
+
+  private showMessage(message: string): void {
+    this.message = message;
+    window.setTimeout(() => {
+      this.message = '';
+    }, 3000);
+  }
+
+  private chooseFile(): void {
+    this.closeMenu();
+    this.renderRoot.querySelector('input')?.click();
+  }
+
   private handleExport(): void {
+    this.closeMenu();
     const { layout, storedInventory } = getState();
     const state = createSerializedAppState(layout, {
       catalogueVersion: CATALOGUE_VERSION,
@@ -57,7 +119,7 @@ export class ImportExportMenu extends LitElement {
       meta: { name: 'export', createdAt: new Date().toISOString() },
     });
     exportJsonFile(state, 'layout.json');
-    this.message = 'Download started';
+    this.showMessage('Download started');
   }
 
   private async handleImport(event: Event): Promise<void> {
@@ -70,27 +132,35 @@ export class ImportExportMenu extends LitElement {
 
     const imported = await importJsonFile(file);
     if (!imported) {
-      this.message = 'Invalid layout file';
+      this.showMessage('Invalid layout file');
       return;
     }
 
     loadEditorSession(imported.layout, {
       catalogueMismatch: imported.catalogueVersion !== CATALOGUE_VERSION,
     });
-    this.message = 'Layout imported';
+    this.showMessage('Layout imported');
     this.dispatchEvent(new CustomEvent('layout-imported', { bubbles: true, composed: true }));
   }
 
   override render() {
     return html`
-      <div class="group">
-        <button type="button" @click=${this.handleExport}>Export JSON</button>
-        <label class="button">
-          Import JSON
-          <input type="file" accept="application/json,.json" @change=${this.handleImport} />
-        </label>
-      </div>
-      ${this.message ? html`<div class="message">${this.message}</div>` : null}
+      <details @keydown=${this.handleKeyDown}>
+        <summary>More</summary>
+        <div class="menu">
+          <button type="button" @click=${this.handleExport}>Export JSON</button>
+          <button type="button" @click=${this.chooseFile}>Import JSON</button>
+        </div>
+      </details>
+      <input type="file" accept="application/json,.json" hidden @change=${this.handleImport} />
+      ${this.message
+        ? html`<div
+            class="message ${this.message === 'Invalid layout file' ? 'error' : ''}"
+            role="status"
+          >
+            ${this.message}
+          </div>`
+        : null}
     `;
   }
 }

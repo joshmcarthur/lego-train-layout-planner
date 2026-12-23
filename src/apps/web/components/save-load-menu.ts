@@ -194,7 +194,7 @@ export class SaveLoadMenu extends LitElement {
 
   override render() {
     return html`
-      <button type="button" @click=${this.openDialog}>Save layout</button>
+      <button type="button" @click=${this.openDialog}>Save</button>
       <dialog @toggle=${this.handleDialogToggle}>
         ${this.showInventoryPrompt
           ? html`

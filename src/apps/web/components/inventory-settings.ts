@@ -50,8 +50,8 @@ export class InventorySettings extends LitElement {
 
     .trigger {
       font: inherit;
-      padding: 0.35rem 0.75rem;
-      border-radius: 0.25rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.375rem;
       border: 1px solid #ccc;
       background: #fff;
       cursor: pointer;

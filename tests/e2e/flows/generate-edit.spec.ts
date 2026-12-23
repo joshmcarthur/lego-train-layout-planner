@@ -36,15 +36,23 @@ test('generated loops are drawn and open fully in view', async ({ page }) => {
   await page.waitForURL(/editor\/$/);
   await expect(page.getByText('Layout valid.')).toBeVisible();
 
-  const canvas = (await page.getByTestId('editor-canvas').boundingBox())!;
-  await expect(async () => {
-    // Rails, not whole pieces: a rotated group's reported box is larger than it is.
-    for (const track of await placedPieces(page).locator('path.rail').all()) {
-      const box = (await track.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(canvas.x - 1);
-      expect(box.y).toBeGreaterThanOrEqual(canvas.y - 1);
-      expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
-      expect(box.y + box.height).toBeLessThanOrEqual(canvas.y + canvas.height + 1);
-    }
-  }).toPass({ timeout: 5000 });
+  // Sample points along the rails. A rotated element's bounding box is the box
+  // around its rotated box, whose empty corners can stick out past the track.
+  const worstOverflow = () =>
+    placedPieces(page)
+      .locator('path.rail')
+      .evaluateAll((rails) => {
+        const view = (rails[0] as SVGPathElement).ownerSVGElement!.getBoundingClientRect();
+        let worst = -Infinity;
+        for (const rail of rails as SVGPathElement[]) {
+          const toScreen = rail.getScreenCTM()!;
+          const length = rail.getTotalLength();
+          for (let step = 0; step <= 16; step++) {
+            const { x, y } = rail.getPointAtLength((length * step) / 16).matrixTransform(toScreen);
+            worst = Math.max(worst, view.left - x, x - view.right, view.top - y, y - view.bottom);
+          }
+        }
+        return worst;
+      });
+  await expect.poll(worstOverflow).toBeLessThan(0);
 });
