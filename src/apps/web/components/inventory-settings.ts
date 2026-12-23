@@ -174,17 +174,17 @@ export class InventorySettings extends LitElement {
   override render() {
     return html`
       <button class="trigger" type="button" @click=${this.openDialog}>
-        Inventory settings
+        Inventory
       </button>
       <dialog @toggle=${this.handleDialogToggle} @keydown=${this.handleDialogKeyDown}>
         <div class="dialog-header">
-          <h2>Edit inventory</h2>
+          <h2>Inventory</h2>
           <button type="button" @click=${this.closeDialog}>Close</button>
         </div>
         ${this.showWarning
           ? html`
               <p class="warning" role="status">
-                Changing inventory may make your current layout invalid.
+                Changes here won't remove any track from your current layout.
               </p>
             `
           : nothing}

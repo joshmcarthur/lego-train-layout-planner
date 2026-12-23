@@ -15,15 +15,15 @@ screen sizes.
 
 - **First visit:** if no inventory is stored in `localStorage`, redirect to
   `/onboarding` before the editor. The editor gate performs this check on load.
-- **Onboarding page:** full-page form with numeric inputs grouped by category
-  (Straights, Curves, Switches). Primary CTA: "Continue to editor".
+- **Onboarding page:** full-page form with a count per piece, +/− buttons, a
+  running total and how many more curves a loop needs. Primary CTA: "Continue to editor".
 - **Random inventory:** dropdown for presets (`small`, `medium`, `large`) with
   "Apply" — fills editable fields; user may adjust before continuing.
 - **Validation:** non-negative integers, max 999 per piece; inline errors with
   `aria-live` announcements.
-- **Settings:** accessible from the editor to re-edit inventory. When a layout
+- **Inventory button:** opens the same form in a dialog. When a layout
   has placements (`layout.placements.length > 0`), show a warning banner:
-  "Changing inventory may make your current layout invalid."
+  "Changes here won't remove any track from your current layout."
 - **Desktop-first:** same stacked form on mobile; strict mobile editor posture
   deferred to Plan 08.
 - **Save failures:** if `localStorage` is unavailable, show a non-blocking

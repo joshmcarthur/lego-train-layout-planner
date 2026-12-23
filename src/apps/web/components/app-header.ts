@@ -123,7 +123,7 @@ export class AppHeader extends LitElement {
             ? this.navLink(`${base}generate/`, 'Generate', this.route === 'generate')
             : nothing}
           ${!this.hasInventory
-            ? this.navLink(`${base}onboarding/`, 'Set up inventory', this.route === 'onboarding')
+            ? this.navLink(`${base}onboarding/`, 'Inventory', this.route === 'onboarding')
             : nothing}
         </div>
         ${this.hasInventory && this.route !== 'onboarding'
