@@ -110,6 +110,11 @@ export class ImportExportMenu extends LitElement {
     this.renderRoot.querySelector('input')?.click();
   }
 
+  private handlePrint(): void {
+    this.closeMenu();
+    window.print();
+  }
+
   private handleExport(): void {
     this.closeMenu();
     const { layout, storedInventory } = getState();
@@ -148,6 +153,7 @@ export class ImportExportMenu extends LitElement {
       <details @keydown=${this.handleKeyDown}>
         <summary>More</summary>
         <div class="menu">
+          <button type="button" @click=${this.handlePrint}>Print</button>
           <button type="button" @click=${this.handleExport}>Export JSON</button>
           <button type="button" @click=${this.chooseFile}>Import JSON</button>
         </div>

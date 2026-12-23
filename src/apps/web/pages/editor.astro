@@ -1,10 +1,27 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { EditorGate } from '../components/editor-gate';
+import { PrintSheet } from '../components/print-sheet';
 ---
 
 <BaseLayout title="Editor — Lego Train Layout Planner">
   <main class="editor-layout">
     <EditorGate client:only="lit" />
   </main>
+  <PrintSheet client:only="lit" />
 </BaseLayout>
+
+<style is:global>
+  @media print {
+    body {
+      padding: 0;
+      background: none;
+    }
+
+    app-header,
+    main,
+    update-toast {
+      display: none !important;
+    }
+  }
+</style>

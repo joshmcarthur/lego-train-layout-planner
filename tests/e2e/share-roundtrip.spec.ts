@@ -52,6 +52,6 @@ test('share URL restores layout in a fresh session', async ({ page, baseURL }) =
   await page.waitForLoadState('networkidle');
   await page.waitForSelector('[data-testid="editor-canvas"]');
 
-  await expect(page.locator('g.piece[data-instance-id]')).toHaveCount(2);
+  await expect(page.locator('editor-canvas g.piece[data-instance-id]')).toHaveCount(2);
   await expect(page.getByText('Viewing a shared layout')).toBeVisible();
 });
