@@ -1,19 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { buildCurveLoop, createLayout } from '../../unit/connection-engine/layout-builder.ts';
+import { buildCurveLoop } from '../../unit/connection-engine/layout-builder.ts';
+import { importPlacements } from '../helpers/import-layout.ts';
 import { placedPieces, setupInventory } from '../helpers/inventory.ts';
-
-async function importLoop(page: Page): Promise<void> {
-  const layout = createLayout(buildCurveLoop());
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'loop.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(
-      JSON.stringify({ schemaVersion: 1, catalogueVersion: layout.catalogueVersion, layout }),
-    ),
-  });
-  await expect(placedPieces(page)).toHaveCount(16);
-}
 
 /** Furthest any rail sticks out of the canvas, in pixels; negative when all are inside. */
 function worstOverflow(page: Page): Promise<number> {
@@ -39,7 +28,7 @@ function worstOverflow(page: Page): Promise<number> {
 test('an opened layout is fully in view until the view is moved', async ({ page }) => {
   await setupInventory(page);
   await page.goto('editor/');
-  await importLoop(page);
+  await importPlacements(page, buildCurveLoop());
   await expect.poll(() => worstOverflow(page)).toBeLessThan(0);
 
   await page.setViewportSize({ width: 1100, height: 600 });

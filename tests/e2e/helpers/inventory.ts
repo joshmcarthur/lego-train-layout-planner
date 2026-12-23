@@ -61,7 +61,7 @@ export function studToCanvasOffset(studX: number, studY: number) {
 }
 
 export function placedPieces(page: Page) {
-  return page.locator('g.piece[data-instance-id]:not([data-instance-id="__ghost__"])');
+  return page.locator('editor-canvas g.piece[data-instance-id]:not([data-instance-id="__ghost__"])');
 }
 
 export async function waitForAutosave(page: Page, key: string): Promise<void> {
