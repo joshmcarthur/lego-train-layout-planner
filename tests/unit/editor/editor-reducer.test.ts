@@ -136,6 +136,28 @@ describe('previewPlacement', () => {
   });
 });
 
+describe('placement beside existing problems', () => {
+  it('is blocked only by errors the new piece causes', () => {
+    const overlapping = {
+      schemaVersion: 1,
+      catalogueVersion: CATALOGUE_V1.version,
+      placements: ['a', 'b'].map((instanceId) => ({
+        instanceId,
+        pieceId: 'straight-16',
+        x: 0,
+        y: 0,
+        rotation: 0 as Heading,
+      })),
+    };
+    const state = createEditorState(makeInventory({ 'straight-16': 5 }), overlapping);
+
+    const clear = editorReducer(state, { type: 'PLACE', x: 0, y: 40 });
+    expect(clear.layout.placements).toHaveLength(3);
+    const onTop = editorReducer(state, { type: 'PLACE', x: 0, y: 4 });
+    expect(onTop.layout.placements).toHaveLength(2);
+  });
+});
+
 describe('resolvePlacement', () => {
   it('snaps to integer grid on empty layout', () => {
     const layout = {

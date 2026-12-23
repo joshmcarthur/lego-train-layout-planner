@@ -12,14 +12,14 @@ export function detectOverlaps(
   catalogue: PieceCatalogue,
   connectedInstancePairs: ReadonlySet<string> = new Set(),
 ): ValidationIssue[] {
-  const cellOwners = new Map<string, string>();
+  const cellOwners = new Map<number, string>();
   const reportedPairs = new Set<string>();
   const issues: ValidationIssue[] = [];
 
   for (const placement of layout.placements) {
     const cells = getWorldOccupancy(placement, catalogue);
     for (const cell of cells) {
-      const key = `${cell.x},${cell.y}`;
+      const key = cell.x * 0x200000 + cell.y;
       const existingOwner = cellOwners.get(key);
       if (!existingOwner) {
         cellOwners.set(key, placement.instanceId);

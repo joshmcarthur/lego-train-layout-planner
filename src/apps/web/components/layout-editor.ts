@@ -1,4 +1,3 @@
-import { validateLayout } from '@track-layout/connection-engine';
 import { getRemainingCounts } from '@track-layout/inventory';
 import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
 import { LitElement, css, html, nothing } from 'lit';
@@ -6,6 +5,8 @@ import { customElement, state } from 'lit/decorators.js';
 
 import { getInventoryShortfall } from './fork-banner.ts';
 import { getState, getSessionEpoch, setLayout, subscribe } from '../state/app-store.ts';
+import { validateEditorLayout } from '../state/cached-validation.ts';
+import { fitViewport, isLayoutVisible } from '../state/fit-viewport.ts';
 import {
   createEditorState,
   editorReducer,
@@ -41,6 +42,7 @@ export class LayoutEditor extends LitElement {
 
   private unsubscribe: (() => void) | null = null;
   private sessionEpoch = 0;
+  private fittedEpoch = -1;
   private mobileQuery: MediaQueryList | null = null;
 
   private handleMobileChange = (event: MediaQueryListEvent): void => {
@@ -162,6 +164,36 @@ export class LayoutEditor extends LitElement {
     this.focus();
   }
 
+  override updated(): void {
+    if (this.fittedEpoch === this.sessionEpoch || !this.editorState) {
+      return;
+    }
+    // A newly opened layout may lie outside the default view.
+    this.fittedEpoch = this.sessionEpoch;
+    const { width, height } = this.canvasSize();
+    if (!isLayoutVisible(this.editorState.layout, this.editorState.viewport, width, height)) {
+      this.fitLayout();
+    }
+  }
+
+  private canvasSize(): { width: number; height: number } {
+    const canvas = this.renderRoot.querySelector('editor-canvas');
+    return canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+  }
+
+  private fitLayout(): void {
+    if (!this.editorState) {
+      return;
+    }
+    const { width, height } = this.canvasSize();
+    this.dispatch(
+      editorReducer(this.editorState, {
+        type: 'SET_VIEWPORT',
+        viewport: fitViewport(this.editorState.layout, width, height),
+      }),
+    );
+  }
+
   private syncRemaining(): void {
     if (!this.editorState) {
       return;
@@ -174,10 +206,13 @@ export class LayoutEditor extends LitElement {
   }
 
   private dispatch(state: EditorState): void {
+    const layoutChanged = state.layout !== this.editorState?.layout;
     this.editorState = state;
-    setLayout(state.layout);
-    this.syncRemaining();
-    this.requestUpdate();
+    // Panning, zooming and selecting must not trigger saves.
+    if (layoutChanged) {
+      setLayout(state.layout);
+      this.syncRemaining();
+    }
   }
 
   private handleWindowKeyDown = (event: KeyboardEvent): void => {
@@ -266,13 +301,8 @@ export class LayoutEditor extends LitElement {
           }),
         );
         break;
-      case 'zoom-reset':
-        this.dispatch(
-          editorReducer(this.editorState, {
-            type: 'SET_VIEWPORT',
-            viewport: { zoom: 1, panX: 40, panY: 40 },
-          }),
-        );
+      case 'zoom-fit':
+        this.fitLayout();
         break;
       default:
         break;
@@ -328,7 +358,7 @@ export class LayoutEditor extends LitElement {
     }
 
     const ghost = this.ghostPlacement;
-    const layoutIssues = validateLayout(this.editorState.layout, CATALOGUE_V1);
+    const layoutIssues = validateEditorLayout(this.editorState.layout);
     const appState = getState();
     const shortfalls = appState.inventory
       ? getInventoryShortfall(appState.inventory, this.editorState.layout)
@@ -391,7 +421,7 @@ export class LayoutEditor extends LitElement {
         <p class="hint" aria-live="polite">
           ${this.mobileView
             ? 'Pan and zoom to explore the layout. Use a desktop to place and edit pieces.'
-            : html`Click palette piece, then click grid to place. R or scroll to rotate. Space+drag to pan.
+            : html`Click palette piece, then click grid to place. R to rotate, scroll to zoom, Space+drag to pan.
           ${layoutIssues.valid ? 'Layout valid.' : `${layoutIssues.issues.filter((i) => i.severity === 'error').length} issue(s).`}`}
         </p>
       </div>

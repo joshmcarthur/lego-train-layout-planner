@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
-import { buildRouteGraph } from '@track-layout/connection-engine';
+import { buildRouteGraph, validateLayout } from '@track-layout/connection-engine';
 import type { Layout } from '@track-layout/connection-engine';
 
-import { buildCurveLoop, createLayout, placePiece } from './layout-builder.ts';
+import { buildCurveLoop, connectToPort, createLayout, placePiece } from './layout-builder.ts';
 
 interface LayoutFixture {
   schemaVersion: number;
@@ -71,6 +71,34 @@ describe('buildRouteGraph', () => {
 
     expect(loopGraph.closedComponents).toHaveLength(1);
     expect(loopGraph.openEnds).toHaveLength(0);
+  });
+
+  it('does not call a passing siding on an open line a loop', () => {
+    const steps: Array<[string, string, string, string, string]> = [
+      ['main-1', 'entry', 'b', 'straight-16', 'a'],
+      ['main-2', 'main-1', 'b', 'straight-16', 'a'],
+      ['exit', 'main-2', 'b', 'switch-left', 'b'],
+      ['siding-1', 'entry', 'c', 'curve-r40', 'b'],
+      ['siding-2', 'siding-1', 'a', 'curve-r40', 'b'],
+    ];
+    let layout = createLayout([placePiece('switch-right', 0, 0, 0, 'entry')]);
+    for (const [id, target, portId, pieceId, candidatePort] of steps) {
+      const placement = connectToPort(
+        layout,
+        { instanceId: target, portId },
+        pieceId,
+        candidatePort,
+        CATALOGUE_V1,
+        id,
+      );
+      layout = createLayout([...layout.placements, placement]);
+    }
+
+    expect(validateLayout(layout, CATALOGUE_V1).valid).toBe(true);
+    const graph = buildRouteGraph(layout, CATALOGUE_V1);
+    // Only the two ends of the main line are open, so the siding did rejoin.
+    expect(graph.openEnds).toEqual(['entry:a', 'exit:a']);
+    expect(graph.closedComponents).toHaveLength(0);
   });
 
   it('loads route graph expectations from fixtures that define them', () => {

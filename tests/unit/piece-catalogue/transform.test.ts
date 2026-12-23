@@ -4,14 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ALL_HEADINGS,
   CURVE_R40,
   getTransformedGeometry,
+  headingToUnitVector,
   oppositeHeading,
   pointsCoincide,
   POSITION_TOLERANCE,
   rotateHeading,
   rotatePoint,
   STRAIGHT_16,
+  SWITCH_LEFT,
+  SWITCH_RIGHT,
 } from '@track-layout/piece-catalogue';
 import type { Heading, Point } from '@track-layout/piece-catalogue';
 
@@ -43,6 +47,29 @@ describe('transform utilities', () => {
     expectNear(rotated.y, point.y);
   });
 
+  it('moves ports the way they face', () => {
+    for (const heading of ALL_HEADINGS) {
+      const exit = getTransformedGeometry(STRAIGHT_16, heading).ports[1]!;
+      const direction = headingToUnitVector(exit.facing);
+      expectNear(exit.position.x, 16 * direction.x);
+      expectNear(exit.position.y, 16 * direction.y);
+    }
+    expectNear(rotatePoint({ x: 1, y: 0 }, 4).y, 1);
+  });
+
+  it('covers the full straight on both switches', () => {
+    for (const piece of [SWITCH_LEFT, SWITCH_RIGHT]) {
+      const cells = new Set(
+        getTransformedGeometry(piece, 0).occupancy.map(({ x, y }) => `${x},${y}`),
+      );
+      for (let x = 0; x < 32; x++) {
+        for (let y = -4; y < 4; y++) {
+          expect(cells.has(`${x},${y}`)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('rotates headings with exact integer arithmetic', () => {
     expect(rotateHeading(0, 1)).toBe(1);
     expect(rotateHeading(15, 1)).toBe(0);
@@ -71,6 +98,7 @@ describe('transform utilities', () => {
   it('closes a circle with sixteen curves', () => {
     let origin = { x: 0, y: 0 };
     let heading: Heading = 0;
+    let furthest = 0;
 
     for (let i = 0; i < 16; i++) {
       const geometry = getTransformedGeometry(CURVE_R40, heading);
@@ -83,8 +111,11 @@ describe('transform utilities', () => {
         y: origin.y + exit.position.y,
       };
       heading = rotateHeading(heading, 1);
+      furthest = Math.max(furthest, Math.hypot(origin.x, origin.y));
     }
 
+    // Opposite side of an R40 circle.
+    expectNear(furthest, 80);
     expectNear(origin.x, 0);
     expectNear(origin.y, 0);
     expect(heading).toBe(0);

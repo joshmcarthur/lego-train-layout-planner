@@ -3,6 +3,7 @@ import {
   LAYOUT_SCHEMA_VERSION,
   type Layout,
   type Placement,
+  type ValidationIssue,
 } from '@track-layout/connection-engine';
 import { canUsePiece, type Inventory } from '@track-layout/inventory';
 import {
@@ -41,6 +42,8 @@ export type EditorAction =
   | { type: 'SET_VIEWPORT'; viewport: Partial<Viewport> }
   | { type: 'UNDO' }
   | { type: 'REDO' };
+
+export const DEFAULT_VIEWPORT: Viewport = { panX: 48, panY: 48, zoom: 6 };
 
 export const ZOOM_MIN = 0.25;
 export const ZOOM_MAX = 4;
@@ -91,6 +94,23 @@ function nextRotation(
   return rotations[nextIndex]!;
 }
 
+/**
+ * Errors the candidate itself causes. Problems already in the layout, such as
+ * one saved with older track definitions, must not block further edits.
+ */
+export function placementErrors(
+  layout: Layout,
+  candidate: Placement,
+  catalogue: PieceCatalogue = CATALOGUE_V1,
+): ValidationIssue[] {
+  const id = candidate.instanceId;
+  return canPlace(layout, candidate, catalogue).issues.filter(
+    (issue) =>
+      issue.severity === 'error' &&
+      (issue.code === 'OVERLAP' ? issue.a === id || issue.b === id : issue.instanceId === id),
+  );
+}
+
 function clampZoom(zoom: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 }
@@ -107,7 +127,7 @@ export function createEditorState(
     selectedPieceId: firstPiece?.id ?? null,
     selectedRotation: firstPiece ? firstAllowedRotation(firstPiece.id, catalogue) : 0,
     selectedInstanceId: null,
-    viewport: { panX: 48, panY: 48, zoom: 6 },
+    viewport: { ...DEFAULT_VIEWPORT },
     history: { past: [], future: [] },
   };
 }
@@ -177,8 +197,7 @@ export function editorReducer(
         instanceId: '__candidate__',
       };
 
-      const validation = canPlace(state.layout, candidate, catalogue);
-      if (!validation.valid) {
+      if (placementErrors(state.layout, candidate, catalogue).length > 0) {
         return state;
       }
 
@@ -291,10 +310,9 @@ export function previewPlacement(
 
   const placement: Placement = { ...resolved, instanceId: '__ghost__' };
   const inventoryOk = canUsePiece(state.inventory, resolved.pieceId, state.layout, catalogue);
-  const validation = canPlace(state.layout, placement, catalogue);
 
   return {
     placement,
-    valid: inventoryOk && validation.valid,
+    valid: inventoryOk && placementErrors(state.layout, placement, catalogue).length === 0,
   };
 }

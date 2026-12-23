@@ -1,50 +1,35 @@
 import { nothing, svg } from 'lit';
 
-const STUD = 1;
 const MAJOR_INTERVAL = 16;
+/** Far beyond any layout that can be saved. */
+const GRID_EXTENT = 8192;
 
-export function renderGrid(minX: number, minY: number, maxX: number, maxY: number) {
-  const minorLines = [];
-  const majorLines = [];
+const minorPath = Array.from(
+  { length: MAJOR_INTERVAL - 1 },
+  (_, index) => `M ${index + 1} 0 V ${MAJOR_INTERVAL} M 0 ${index + 1} H ${MAJOR_INTERVAL}`,
+).join(' ');
 
-  for (let x = minX; x <= maxX; x++) {
-    const isMajor = x % MAJOR_INTERVAL === 0;
-    const line = svg`
-      <line
-        class=${isMajor ? 'grid-major' : 'grid-minor'}
-        x1=${x * STUD}
-        y1=${minY * STUD}
-        x2=${x * STUD}
-        y2=${maxY * STUD}
-      />
-    `;
-    if (isMajor) {
-      majorLines.push(line);
-    } else {
-      minorLines.push(line);
-    }
-  }
-
-  for (let y = minY; y <= maxY; y++) {
-    const isMajor = y % MAJOR_INTERVAL === 0;
-    const line = svg`
-      <line
-        class=${isMajor ? 'grid-major' : 'grid-minor'}
-        x1=${minX * STUD}
-        y1=${y * STUD}
-        x2=${maxX * STUD}
-        y2=${y * STUD}
-      />
-    `;
-    if (isMajor) {
-      majorLines.push(line);
-    } else {
-      minorLines.push(line);
-    }
-  }
-
-  return svg`${minorLines} ${majorLines}`;
-}
+/** One repeating tile, so the grid costs the same at any size. */
+export const GRID = svg`
+  <defs>
+    <pattern
+      id="stud-grid"
+      width=${MAJOR_INTERVAL}
+      height=${MAJOR_INTERVAL}
+      patternUnits="userSpaceOnUse"
+    >
+      <path class="grid-minor" d=${minorPath} />
+      <path class="grid-major" d=${`M 0 0 H ${MAJOR_INTERVAL} M 0 0 V ${MAJOR_INTERVAL}`} />
+    </pattern>
+  </defs>
+  <rect
+    x=${-GRID_EXTENT}
+    y=${-GRID_EXTENT}
+    width=${2 * GRID_EXTENT}
+    height=${2 * GRID_EXTENT}
+    fill="url(#stud-grid)"
+  />
+`;
 
 export interface OpenEndMarker {
   x: number;

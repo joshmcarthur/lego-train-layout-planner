@@ -1,113 +1,72 @@
-import { POSITION_TOLERANCE, type Heading } from '@track-layout/piece-catalogue';
-import type { Layout, Placement } from '@track-layout/connection-engine';
+import { getWorldPorts, type Layout } from '@track-layout/connection-engine';
+import {
+  rotateHeading,
+  rotatePoint,
+  type Heading,
+  type PieceCatalogue,
+} from '@track-layout/piece-catalogue';
 
-const ROUND_FACTOR = 1 / POSITION_TOLERANCE;
+const MIRRORED_PIECES: Record<string, string> = {
+  'switch-left': 'switch-right',
+  'switch-right': 'switch-left',
+};
 
-function roundStud(value: number): number {
-  return Math.round(value * ROUND_FACTOR) / ROUND_FACTOR;
+interface HashPort {
+  x: number;
+  y: number;
+  facing: Heading;
 }
 
-function rotatePoint(x: number, y: number, steps: number): { x: number; y: number } {
-  const angle = (steps * Math.PI) / 8;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  return {
-    x: x * cos - y * sin,
-    y: x * sin + y * cos,
-  };
+function formatStuds(value: number): string {
+  return (Math.round(value * 10) / 10 + 0).toFixed(1);
 }
 
-function mirrorHeading(heading: Heading): Heading {
-  return ((16 - heading) % 16) as Heading;
-}
-
-function transformPlacement(
-  placement: Placement,
-  rotationSteps: number,
-  mirror: boolean,
-): { pieceId: string; x: number; y: number; rotation: Heading } {
-  const rotated = rotatePoint(placement.x, placement.y, rotationSteps);
-  const x = rotated.x;
-  let y = rotated.y;
-  let rotation = ((placement.rotation + rotationSteps) % 16) as Heading;
-
-  if (mirror) {
-    y = -y;
-    rotation = mirrorHeading(rotation);
-  }
-
-  return {
+/**
+ * Identity of the physical track, equal for layouts that differ only by
+ * position, rotation, mirroring, piece order or which end a piece was laid from.
+ */
+export function canonicalHash(layout: Layout, catalogue: PieceCatalogue): string {
+  const pieces = layout.placements.map((placement) => ({
     pieceId: placement.pieceId,
-    x: roundStud(x),
-    y: roundStud(y),
-    rotation,
-  };
-}
-
-function normalizePlacements(
-  placements: Placement[],
-): Array<{ pieceId: string; x: number; y: number; rotation: Heading }> {
-  if (placements.length === 0) {
-    return [];
-  }
-
-  let minX = Infinity;
-  let minY = Infinity;
-
-  for (const placement of placements) {
-    minX = Math.min(minX, placement.x);
-    minY = Math.min(minY, placement.y);
-  }
-
-  return placements.map((placement) => ({
-    pieceId: placement.pieceId,
-    x: roundStud(placement.x - minX),
-    y: roundStud(placement.y - minY),
-    rotation: placement.rotation,
+    ports: getWorldPorts(placement, catalogue).map(
+      (port): HashPort => ({ ...port.position, facing: port.facing }),
+    ),
   }));
-}
 
-function serializeNormalized(
-  normalized: Array<{ pieceId: string; x: number; y: number; rotation: Heading }>,
-): string {
-  const parts = normalized
-    .map((p) => `${p.pieceId}@${p.x},${p.y},${p.rotation}`)
-    .sort();
-  return parts.join('|');
-}
+  let best: string | null = null;
 
-export function canonicalHash(layout: Layout): string {
-  let best = '';
-
-  for (let mirror = 0; mirror < 2; mirror++) {
+  for (const mirror of [false, true]) {
     for (let rotation = 0; rotation < 16; rotation++) {
-      const transformed = layout.placements.map((placement) =>
-        transformPlacement(placement, rotation, mirror === 1),
-      );
-      const normalized = normalizePlacements(
-        transformed.map((t) => ({
-          instanceId: '',
-          pieceId: t.pieceId,
-          x: t.x,
-          y: t.y,
-          rotation: t.rotation,
-        })),
-      );
-      const serialized = serializeNormalized(normalized);
-      if (!best || serialized < best) {
+      let minX = Infinity;
+      let minY = Infinity;
+
+      const transformed = pieces.map(({ pieceId, ports }) => ({
+        pieceId: mirror ? (MIRRORED_PIECES[pieceId] ?? pieceId) : pieceId,
+        ports: ports.map((port): HashPort => {
+          const flipped = mirror ? { x: port.x, y: -port.y } : port;
+          const facing = mirror ? rotateHeading(0, -port.facing) : port.facing;
+          const point = rotatePoint(flipped, rotation as Heading);
+          minX = Math.min(minX, point.x);
+          minY = Math.min(minY, point.y);
+          return { ...point, facing: rotateHeading(facing, rotation) };
+        }),
+      }));
+
+      const serialized = transformed
+        .map(({ pieceId, ports }) => {
+          const parts = ports.map(
+            (port) => `${formatStuds(port.x - minX)},${formatStuds(port.y - minY)},${port.facing}`,
+          );
+          return `${pieceId}@${parts.sort().join(';')}`;
+        })
+        .sort()
+        .join('|');
+
+      if (best === null || serialized < best) {
         best = serialized;
       }
     }
   }
 
-  return best;
-}
-
-export function isDuplicate(layout: Layout, seen: Set<string>): boolean {
-  const hash = canonicalHash(layout);
-  if (seen.has(hash)) {
-    return true;
-  }
-  seen.add(hash);
-  return false;
+  return best ?? '';
 }

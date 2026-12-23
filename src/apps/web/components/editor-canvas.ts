@@ -1,14 +1,16 @@
 import type { Layout, Placement, ValidationIssue } from '@track-layout/connection-engine';
-import { getWorldPorts, validateLayout } from '@track-layout/connection-engine';
+import { getWorldPorts } from '@track-layout/connection-engine';
 import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
-import type { Viewport } from '../state/editor-reducer.ts';
+import { validateEditorLayout } from '../state/cached-validation.ts';
+import { placementErrors, type Viewport } from '../state/editor-reducer.ts';
 import { screenToStud } from '../state/snap-placement.ts';
 import { issueMessage } from '../state/validation-messages.ts';
-import { renderGrid, renderValidationOverlay } from '../rendering/render-grid.ts';
+import { GRID, renderValidationOverlay } from '../rendering/render-grid.ts';
 import { renderTrackPiece } from '../rendering/render-track-piece.ts';
+import { trackPieceStyles } from '../rendering/track-piece-styles.ts';
 
 @customElement('editor-canvas')
 export class EditorCanvas extends LitElement {
@@ -48,7 +50,9 @@ export class EditorCanvas extends LitElement {
   @state()
   private panStart = { x: 0, y: 0, panX: 0, panY: 0 };
 
-  static override styles = css`
+  static override styles = [
+    trackPieceStyles,
+    css`
     :host {
       display: block;
       flex: 1;
@@ -79,60 +83,13 @@ export class EditorCanvas extends LitElement {
     .grid-minor {
       stroke: var(--color-grid, #e8e8e8);
       stroke-width: 0.05;
+      fill: none;
     }
 
     .grid-major {
       stroke: #d0d0d0;
-      stroke-width: 0.1;
-    }
-
-    .footprint {
-      fill: rgba(74, 74, 74, 0.12);
-      stroke: none;
-    }
-
-    .footprint.ghost {
-      fill: rgba(46, 125, 50, 0.15);
-    }
-
-    .footprint.invalid {
-      fill: rgba(198, 40, 40, 0.12);
-    }
-
-    .rail {
+      stroke-width: 0.2;
       fill: none;
-      stroke: var(--color-rail, #4a4a4a);
-      stroke-width: 1.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .rail.ghost {
-      stroke: var(--color-valid, #2e7d32);
-      opacity: 0.7;
-    }
-
-    .rail.invalid {
-      stroke: var(--color-invalid, #c62828);
-    }
-
-    .sleeper {
-      stroke: var(--color-rail, #4a4a4a);
-      stroke-width: 0.6;
-      opacity: 0.5;
-    }
-
-    .selection-ring {
-      fill: none;
-      stroke: #1565c0;
-      stroke-width: 0.3;
-      stroke-dasharray: 1 0.5;
-    }
-
-    .invalid-ring {
-      fill: none;
-      stroke: var(--color-invalid, #c62828);
-      stroke-width: 0.4;
     }
 
     .open-end {
@@ -156,7 +113,8 @@ export class EditorCanvas extends LitElement {
       font-size: 2.5px;
       font-family: system-ui, sans-serif;
     }
-  `;
+  `,
+  ];
 
   private getSvgPoint(event: MouseEvent): { x: number; y: number } {
     const svgEl = this.renderRoot.querySelector('svg');
@@ -276,7 +234,7 @@ export class EditorCanvas extends LitElement {
   }
 
   private getOpenEndMarkers() {
-    const result = validateLayout(this.layout, CATALOGUE_V1);
+    const result = validateEditorLayout(this.layout);
     const markers = [];
 
     for (const issue of result.issues) {
@@ -301,12 +259,7 @@ export class EditorCanvas extends LitElement {
       return [];
     }
 
-    const tempLayout: Layout = {
-      ...this.layout,
-      placements: [...this.layout.placements, this.ghostPlacement],
-    };
-    const result = validateLayout(tempLayout, CATALOGUE_V1);
-    return result.issues.filter((issue) => issue.severity === 'error');
+    return placementErrors(this.layout, this.ghostPlacement);
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -319,7 +272,7 @@ export class EditorCanvas extends LitElement {
       if (!this.ghostValid) {
         const issues = this.getGhostIssues();
         const first = issues[0];
-        this.tooltipMessage = first ? issueMessage(first.code) : issueMessage('OVERLAP');
+        this.tooltipMessage = first ? issueMessage(first.code) : 'None of this piece left';
         this.tooltipX = this.ghostPlacement.x;
         this.tooltipY = this.ghostPlacement.y - 3;
       } else {
@@ -354,7 +307,7 @@ export class EditorCanvas extends LitElement {
         @wheel=${this.handleWheel}
       >
         <g transform=${worldTransform}>
-          ${renderGrid(-16, -16, 96, 96)}
+          ${GRID}
           <g class="layer-footprints">
             ${this.layout.placements.map((placement) =>
               renderTrackPiece(placement, {

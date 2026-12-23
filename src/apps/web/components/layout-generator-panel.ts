@@ -9,6 +9,7 @@ import {
 } from '@track-layout/persistence';
 import LayoutSearchWorker from '../../../packages/layout-generator/worker.ts?worker';
 import {
+  DEFAULT_MAX_NODES_EXPLORED,
   defaultGeneratorOptions,
   type WorkerDoneMessage,
   type WorkerProgressMessage,
@@ -249,7 +250,7 @@ export class LayoutGeneratorPanel extends LitElement {
     if (this.phase !== 'running') {
       return this.phase === 'done' ? 100 : 0;
     }
-    return Math.min(99, Math.round((this.explored / 50000) * 100));
+    return Math.min(99, Math.round((this.explored / DEFAULT_MAX_NODES_EXPLORED) * 100));
   }
 
   override render() {
@@ -257,7 +258,7 @@ export class LayoutGeneratorPanel extends LitElement {
 
     return html`
       <h1>Generate layouts</h1>
-      <p>Search for valid track layouts from your inventory.</p>
+      <p>Build track layouts from the pieces in your inventory.</p>
 
       <div class="controls">
         <label>
@@ -290,9 +291,11 @@ export class LayoutGeneratorPanel extends LitElement {
               <div class="progress-bar">
                 <div class="progress-fill" style="width: ${this.progressPercent()}%"></div>
               </div>
-              <p class="progress-text">Explored ${this.explored} configurations</p>
             </div>
           `
+        : nothing}
+      ${this.phase !== 'idle'
+        ? html`<p class="progress-text">Explored ${this.explored} configurations</p>`
         : nothing}
 
       ${this.phase === 'done' && this.candidates.length > 0
@@ -303,6 +306,7 @@ export class LayoutGeneratorPanel extends LitElement {
               @candidate-select=${this.handleCandidateSelect}
               @candidate-open=${this.handleCandidateOpen}
             ></layout-candidate-carousel>
+            ${this.message ? html`<p class="partial-note">${this.message}</p>` : nothing}
             ${this.exhausted
               ? html`<p class="partial-note">Search stopped early — partial results shown.</p>`
               : nothing}
@@ -318,8 +322,8 @@ export class LayoutGeneratorPanel extends LitElement {
                 'No valid layout could be found for this inventory within the search limits.'}
               </p>
               <p>
-                Layout generation is combinatorially hard — try adding more pieces, using a
-                random inventory preset, or building manually in the editor.
+                Try adding more pieces (a closed loop needs at least 16 curves), using a random
+                inventory preset, or building manually in the editor.
               </p>
               <div class="nav-links">
                 <a href="${base}onboarding/">Edit inventory</a>
