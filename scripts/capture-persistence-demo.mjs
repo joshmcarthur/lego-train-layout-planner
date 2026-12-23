@@ -79,11 +79,11 @@ async function main() {
 
   await screenshot(page, 'persistence-02-layout-with-pieces.png');
 
-  await page.getByRole('button', { name: 'Save layout' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForTimeout(300);
   await screenshot(page, 'persistence-03-save-dialog.png');
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await page.waitForTimeout(400);
 
   await page.getByRole('button', { name: 'Library' }).click();
@@ -92,7 +92,7 @@ async function main() {
 
   await page.getByRole('button', { name: 'Close' }).click();
   await page.waitForTimeout(200);
-  await page.getByRole('button', { name: 'Share link' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
   await page.waitForTimeout(300);
   await screenshot(page, 'persistence-05-share-copied.png');
 
