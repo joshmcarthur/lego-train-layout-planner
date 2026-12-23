@@ -55,7 +55,9 @@ export class LayoutEditor extends LitElement {
 
   static override styles = css`
     :host {
-      display: block;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
       outline: none;
     }
 
@@ -63,6 +65,12 @@ export class LayoutEditor extends LitElement {
       outline: 2px solid #1565c0;
       outline-offset: 4px;
       border-radius: 0.25rem;
+    }
+
+    .editor {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
 
     .header {
@@ -87,9 +95,9 @@ export class LayoutEditor extends LitElement {
 
     .workspace {
       display: grid;
+      flex: 1;
       grid-template-columns: minmax(12rem, 14rem) 1fr;
       gap: var(--space-2, 1rem);
-      align-items: start;
     }
 
     .workspace.mobile {
@@ -348,7 +356,7 @@ export class LayoutEditor extends LitElement {
       : [];
 
     return html`
-      <div tabindex="0" @keydown=${this.handleKeyDown}>
+      <div class="editor" tabindex="0" @keydown=${this.handleKeyDown}>
         <fork-banner
           .forkMode=${appState.forkMode}
           .catalogueMismatch=${appState.catalogueMismatch}
