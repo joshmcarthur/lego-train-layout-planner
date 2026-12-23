@@ -16,7 +16,8 @@ describe('randomInventory', () => {
         const inventory = randomInventory(preset.id, CATALOGUE_V1);
 
         for (const piece of CATALOGUE_V1.all()) {
-          const range = preset.ranges[piece.inventoryKey];
+          // Presets leave out pieces that are not in current Lego sets.
+          const range = preset.ranges[piece.inventoryKey] ?? { min: 0, max: 0 };
           const count = inventory.counts[piece.inventoryKey] ?? 0;
           expect(count).toBeGreaterThanOrEqual(range.min);
           expect(count).toBeLessThanOrEqual(range.max);

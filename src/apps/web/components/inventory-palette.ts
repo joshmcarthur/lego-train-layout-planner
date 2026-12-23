@@ -7,6 +7,10 @@ export class InventoryPalette extends LitElement {
   @property({ attribute: false })
   remaining: Record<string, number> = {};
 
+  /** Everything owned, including pieces already placed. */
+  @property({ attribute: false })
+  owned: Record<string, number> = {};
+
   @property({ type: Boolean })
   disabled = false;
 
@@ -97,7 +101,9 @@ export class InventoryPalette extends LitElement {
   }
 
   override render() {
-    const pieces = CATALOGUE_V1.all();
+    const pieces = CATALOGUE_V1.all().filter(
+      (piece) => !piece.extra || (this.owned[piece.inventoryKey] ?? 0) > 0,
+    );
 
     return html`
       <h2 id="palette-label">Pieces</h2>

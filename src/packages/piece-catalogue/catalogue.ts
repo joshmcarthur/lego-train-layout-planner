@@ -1,4 +1,4 @@
-import { MVP_PIECES } from './pieces/index.ts';
+import { ALL_PIECES } from './pieces/index.ts';
 import type { PieceCatalogue, PieceDefinition } from './types.ts';
 
 export const CATALOGUE_VERSION = 1;
@@ -25,14 +25,14 @@ function validatePieces(pieces: PieceDefinition[]): void {
   }
 }
 
-validatePieces(MVP_PIECES);
+validatePieces(ALL_PIECES);
 
-const byId = new Map(MVP_PIECES.map((piece) => [piece.id, piece]));
-const byInventoryKey = new Map(MVP_PIECES.map((piece) => [piece.inventoryKey, piece]));
+const byId = new Map(ALL_PIECES.map((piece) => [piece.id, piece]));
+const byInventoryKey = new Map(ALL_PIECES.map((piece) => [piece.inventoryKey, piece]));
 
 export const CATALOGUE_V1: PieceCatalogue = {
   version: CATALOGUE_VERSION,
-  pieces: MVP_PIECES,
+  pieces: ALL_PIECES,
   getById(id: string): PieceDefinition | undefined {
     return byId.get(id);
   },
@@ -40,6 +40,6 @@ export const CATALOGUE_V1: PieceCatalogue = {
     return byInventoryKey.get(key);
   },
   all(): PieceDefinition[] {
-    return [...MVP_PIECES];
+    return [...ALL_PIECES];
   },
 };
