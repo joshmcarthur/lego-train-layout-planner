@@ -1,16 +1,41 @@
 import { CATALOGUE_V1, type PieceDefinition } from '@track-layout/piece-catalogue';
 import {
+  addCounts,
   createEmptyInventory,
   INVENTORY_PRESETS,
   MAX_PIECE_COUNT,
   randomInventory,
+  TRACK_SETS,
   validateCount,
   type InventoryPresetId,
+  type TrackSet,
 } from '@track-layout/inventory';
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
 const CURVES_PER_LOOP = 16;
+
+function describeSet(set: TrackSet): string {
+  const parts = CATALOGUE_V1.all().flatMap((piece) => {
+    const count = set.counts[piece.inventoryKey] ?? 0;
+    if (count === 0) {
+      return [];
+    }
+    switch (piece.category) {
+      case 'straight':
+        return [`${count} straight`];
+      case 'curve':
+        return [`${count} curved`];
+      case 'switch-left':
+        return [`${count} left switch`];
+      case 'switch-right':
+        return [`${count} right switch`];
+      case 'crossing':
+        return [`${count} crossing`];
+    }
+  });
+  return parts.join(', ');
+}
 
 @customElement('inventory-form')
 export class InventoryForm extends LitElement {
@@ -41,6 +66,21 @@ export class InventoryForm extends LitElement {
 
     section {
       margin-bottom: 1.5rem;
+    }
+
+    .sets {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      gap: 0.5rem;
+    }
+
+    .set {
+      text-align: left;
+    }
+
+    .set small {
+      display: block;
+      color: #555;
     }
 
     .random-row {
@@ -194,6 +234,15 @@ export class InventoryForm extends LitElement {
     this.emitChange({ ...randomInventory(this.selectedPreset, CATALOGUE_V1).counts });
   }
 
+  private addSet(set: TrackSet): void {
+    const counts = addCounts(this.counts, set.counts);
+    for (const key of Object.keys(counts)) {
+      counts[key] = Math.min(counts[key]!, MAX_PIECE_COUNT);
+    }
+    this.fieldErrors = {};
+    this.emitChange(counts);
+  }
+
   private clear(): void {
     this.fieldErrors = {};
     this.emitChange(createEmptyInventory(CATALOGUE_V1).counts);
@@ -210,7 +259,7 @@ export class InventoryForm extends LitElement {
       return;
     }
     if (this.total() === 0) {
-      this.formError = 'Add at least one piece first.';
+      this.formError = 'Add a set or at least one piece first.';
       return;
     }
     this.formError = '';
@@ -257,6 +306,23 @@ export class InventoryForm extends LitElement {
           </select>
           <button type="button" @click=${this.applyRandomPreset}>Apply</button>
         </div>
+
+        <section aria-labelledby="sets-heading">
+          <h2 id="sets-heading">Add a set you own</h2>
+          <div class="sets">
+            ${TRACK_SETS.map(
+              (set) => html`
+                <button type="button" class="set" @click=${() => this.addSet(set)}>
+                  + ${set.name} ${set.id}
+                  <small>${describeSet(set)}</small>
+                  ${set.unsupported
+                    ? html`<small>${set.unsupported} not supported yet</small>`
+                    : nothing}
+                </button>
+              `,
+            )}
+          </div>
+        </section>
 
         <section aria-labelledby="pieces-heading">
           <div class="row-header">

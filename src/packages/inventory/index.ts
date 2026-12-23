@@ -7,6 +7,7 @@ export {
   getRemainingCounts,
   subtractForPlacement,
 } from './remaining.ts';
+export { addCounts, TRACK_SETS, type TrackSet } from './track-sets.ts';
 export {
   INVENTORY_SCHEMA_VERSION,
   MAX_PIECE_COUNT,

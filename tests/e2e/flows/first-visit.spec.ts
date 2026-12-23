@@ -37,5 +37,19 @@ test('piece counts can be stepped and cleared', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(straights).toHaveValue('0');
   await page.getByRole('button', { name: 'Continue to editor' }).click();
-  await expect(page.getByText('Add at least one piece first.')).toBeVisible();
+  await expect(page.getByText('Add a set or at least one piece first.')).toBeVisible();
+});
+
+test('track can be added by set', async ({ page }) => {
+  await clearAppStorage(page);
+  await page.goto('onboarding/');
+  await page.getByRole('button', { name: 'Add one Straight Track 16' }).click();
+  await page.getByRole('button', { name: /Passenger Train 60197/ }).click();
+  await page.getByRole('button', { name: /Switch Tracks 60238/ }).click();
+  await expect(page.getByLabel('Straight Track 16', { exact: true })).toHaveValue('5');
+  await expect(page.getByText('27 pieces, enough curves for a loop')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Continue to editor' }).click();
+  await page.waitForURL(/editor\/$/);
+  await expect(page.getByTestId('palette-switch-left')).toContainText('1');
 });
