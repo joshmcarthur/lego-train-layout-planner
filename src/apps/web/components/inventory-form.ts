@@ -1,7 +1,8 @@
-import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
-import type { PieceCategory, PieceDefinition } from '@track-layout/piece-catalogue';
+import { CATALOGUE_V1, type PieceDefinition } from '@track-layout/piece-catalogue';
 import {
+  createEmptyInventory,
   INVENTORY_PRESETS,
+  MAX_PIECE_COUNT,
   randomInventory,
   validateCount,
   type InventoryPresetId,
@@ -9,23 +10,12 @@ import {
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
-const CATEGORY_GROUPS: { title: string; categories: PieceCategory[] }[] = [
-  { title: 'Straights', categories: ['straight'] },
-  { title: 'Curves', categories: ['curve'] },
-  { title: 'Switches', categories: ['switch-left', 'switch-right'] },
-];
-
-function piecesForGroup(categories: PieceCategory[]): PieceDefinition[] {
-  return CATALOGUE_V1.all().filter((piece) => categories.includes(piece.category));
-}
+const CURVES_PER_LOOP = 16;
 
 @customElement('inventory-form')
 export class InventoryForm extends LitElement {
   @property({ type: Object })
   counts: Record<string, number> = {};
-
-  @property({ type: Boolean })
-  disabled = false;
 
   @property({ type: String })
   submitLabel = 'Continue to editor';
@@ -44,47 +34,13 @@ export class InventoryForm extends LitElement {
       display: block;
     }
 
-    fieldset {
-      border: 1px solid #ddd;
-      border-radius: 0.5rem;
-      margin: 0 0 1.25rem;
-      padding: 1rem;
+    h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
     }
 
-    legend {
-      font-weight: 600;
-      padding: 0 0.25rem;
-    }
-
-    .field {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.5rem 1rem;
-      align-items: center;
-      margin-bottom: 0.75rem;
-    }
-
-    label {
-      font-size: 0.95rem;
-    }
-
-    input[type='number'] {
-      width: 5rem;
-      padding: 0.35rem 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 0.25rem;
-      font: inherit;
-    }
-
-    input[aria-invalid='true'] {
-      border-color: var(--color-invalid, #c62828);
-    }
-
-    .field-error {
-      grid-column: 1 / -1;
-      margin: 0;
-      color: var(--color-invalid, #c62828);
-      font-size: 0.875rem;
+    section {
+      margin-bottom: 1.5rem;
     }
 
     .random-row {
@@ -92,17 +48,28 @@ export class InventoryForm extends LitElement {
       flex-wrap: wrap;
       gap: 0.5rem;
       align-items: center;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.5rem;
     }
 
     select,
     button {
       font: inherit;
-      padding: 0.35rem 0.75rem;
-      border-radius: 0.25rem;
+      padding: 0.4rem 0.75rem;
       border: 1px solid #ccc;
+      border-radius: 0.375rem;
       background: #fff;
+      color: inherit;
       cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: #f5f9ff;
+      border-color: #90caf9;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     button.primary {
@@ -111,23 +78,96 @@ export class InventoryForm extends LitElement {
       color: #fff;
     }
 
-    button:disabled,
-    select:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    button.primary:hover {
+      background: #0d47a1;
     }
 
+    .row-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .link {
+      border: none;
+      background: none;
+      color: #1565c0;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    .field {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .field label {
+      flex: 1;
+      font-size: 0.95rem;
+    }
+
+    .stepper {
+      display: flex;
+    }
+
+    .stepper button {
+      width: 2.25rem;
+      padding: 0.35rem 0;
+    }
+
+    .stepper button:first-child {
+      border-radius: 0.375rem 0 0 0.375rem;
+    }
+
+    .stepper button:last-child {
+      border-radius: 0 0.375rem 0.375rem 0;
+    }
+
+    input {
+      width: 3.5rem;
+      margin: 0 -1px;
+      padding: 0.35rem 0.25rem;
+      border: 1px solid #ccc;
+      border-radius: 0;
+      font: inherit;
+      text-align: center;
+      appearance: textfield;
+    }
+
+    input::-webkit-inner-spin-button {
+      display: none;
+    }
+
+    input[aria-invalid='true'] {
+      border-color: var(--color-invalid, #c62828);
+    }
+
+    .field-error,
     .form-error {
-      margin: 0 0 1rem;
+      margin: 0;
       color: var(--color-invalid, #c62828);
+      font-size: 0.875rem;
     }
 
-    .actions {
-      margin-top: 1rem;
+    .field-error {
+      flex-basis: 100%;
+    }
+
+    .note {
+      margin: 0.5rem 0;
+      font-size: 0.875rem;
+      color: #555;
     }
   `;
 
   private emitChange(counts: Record<string, number>): void {
+    this.counts = counts;
+    this.formError = '';
     this.dispatchEvent(
       new CustomEvent('inventory-change', {
         detail: { counts },
@@ -137,62 +177,42 @@ export class InventoryForm extends LitElement {
     );
   }
 
-  private handleInput(inventoryKey: string, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const result = validateCount(input.value);
+  private setCount(key: string, value: string | number): void {
+    const result = validateCount(value);
     const nextErrors = { ...this.fieldErrors };
-
     if (result.ok) {
-      delete nextErrors[inventoryKey];
-      const nextCounts = { ...this.counts, [inventoryKey]: result.count };
-      this.counts = nextCounts;
-      this.emitChange(nextCounts);
+      delete nextErrors[key];
+      this.emitChange({ ...this.counts, [key]: result.count });
     } else {
-      nextErrors[inventoryKey] = result.error;
+      nextErrors[key] = result.error;
     }
-
     this.fieldErrors = nextErrors;
-    this.formError = '';
   }
 
   private applyRandomPreset(): void {
-    const inventory = randomInventory(this.selectedPreset, CATALOGUE_V1);
-    this.counts = { ...inventory.counts };
     this.fieldErrors = {};
-    this.formError = '';
-    this.emitChange(this.counts);
+    this.emitChange({ ...randomInventory(this.selectedPreset, CATALOGUE_V1).counts });
+  }
+
+  private clear(): void {
+    this.fieldErrors = {};
+    this.emitChange(createEmptyInventory(CATALOGUE_V1).counts);
+  }
+
+  private total(): number {
+    return Object.values(this.counts).reduce((sum, count) => sum + count, 0);
   }
 
   private handleSubmit(event: Event): void {
     event.preventDefault();
-    if (this.disabled) {
+    if (Object.keys(this.fieldErrors).length > 0) {
+      this.formError = 'Fix the highlighted counts first.';
       return;
     }
-
-    const nextErrors: Record<string, string> = {};
-    let total = 0;
-
-    for (const piece of CATALOGUE_V1.all()) {
-      const result = validateCount(this.counts[piece.inventoryKey] ?? 0);
-      if (!result.ok) {
-        nextErrors[piece.inventoryKey] = result.error;
-      } else {
-        total += result.count;
-      }
-    }
-
-    this.fieldErrors = nextErrors;
-
-    if (Object.keys(nextErrors).length > 0) {
-      this.formError = 'Fix the highlighted fields before continuing.';
+    if (this.total() === 0) {
+      this.formError = 'Add at least one piece first.';
       return;
     }
-
-    if (total === 0) {
-      this.formError = 'Enter at least one piece to continue.';
-      return;
-    }
-
     this.formError = '';
     this.dispatchEvent(
       new CustomEvent('inventory-submit', {
@@ -203,15 +223,25 @@ export class InventoryForm extends LitElement {
     );
   }
 
+  private summary(): string {
+    const total = this.total();
+    const curves = this.counts['curve-r40'] ?? 0;
+    const pieces = `${total} ${total === 1 ? 'piece' : 'pieces'}`;
+    if (total === 0) {
+      return pieces;
+    }
+    return curves >= CURVES_PER_LOOP
+      ? `${pieces}, enough curves for a loop`
+      : `${pieces}, ${CURVES_PER_LOOP - curves} more curved tracks needed for a loop`;
+  }
+
   override render() {
     return html`
-      <form @submit=${this.handleSubmit}>
+      <form novalidate @submit=${this.handleSubmit}>
         <div class="random-row">
           <label for="preset">Random inventory</label>
           <select
             id="preset"
-            .value=${this.selectedPreset}
-            ?disabled=${this.disabled}
             @change=${(event: Event) => {
               this.selectedPreset = (event.target as HTMLSelectElement)
                 .value as InventoryPresetId;
@@ -219,55 +249,77 @@ export class InventoryForm extends LitElement {
           >
             ${INVENTORY_PRESETS.map(
               (preset) => html`
-                <option value=${preset.id}>${preset.label}</option>
+                <option value=${preset.id} ?selected=${preset.id === this.selectedPreset}>
+                  ${preset.label}
+                </option>
               `,
             )}
           </select>
-          <button type="button" ?disabled=${this.disabled} @click=${this.applyRandomPreset}>
-            Apply
-          </button>
+          <button type="button" @click=${this.applyRandomPreset}>Apply</button>
         </div>
 
-        ${CATEGORY_GROUPS.map(
-          (group) => html`
-            <fieldset>
-              <legend>${group.title}</legend>
-              ${piecesForGroup(group.categories).map((piece) => this.renderField(piece))}
-            </fieldset>
-          `,
-        )}
+        <section aria-labelledby="pieces-heading">
+          <div class="row-header">
+            <h2 id="pieces-heading">Pieces</h2>
+            <button
+              type="button"
+              class="link"
+              ?disabled=${this.total() === 0}
+              @click=${this.clear}
+            >
+              Clear all
+            </button>
+          </div>
+          ${CATALOGUE_V1.all().map((piece) => this.renderField(piece))}
+          <p class="note" role="status">${this.summary()}</p>
+        </section>
 
         <div aria-live="polite">
           ${this.formError ? html`<p class="form-error">${this.formError}</p>` : nothing}
         </div>
 
-        <div class="actions">
-          <button class="primary" type="submit" ?disabled=${this.disabled}>
-            ${this.submitLabel}
-          </button>
-        </div>
+        <button class="primary" type="submit">${this.submitLabel}</button>
       </form>
     `;
   }
 
   private renderField(piece: PieceDefinition) {
-    const error = this.fieldErrors[piece.inventoryKey];
-    const value = this.counts[piece.inventoryKey] ?? 0;
+    const key = piece.inventoryKey;
+    const error = this.fieldErrors[key];
+    const count = this.counts[key] ?? 0;
 
     return html`
       <div class="field">
-        <label for=${piece.inventoryKey}>${piece.name}</label>
-        <input
-          id=${piece.inventoryKey}
-          type="number"
-          min="0"
-          max="999"
-          step="1"
-          .value=${String(value)}
-          ?disabled=${this.disabled}
-          aria-invalid=${error ? 'true' : 'false'}
-          @input=${(event: Event) => this.handleInput(piece.inventoryKey, event)}
-        />
+        <label for=${key}>${piece.name}</label>
+        <div class="stepper">
+          <button
+            type="button"
+            aria-label="Remove one ${piece.name}"
+            ?disabled=${count <= 0}
+            @click=${() => this.setCount(key, count - 1)}
+          >
+            −
+          </button>
+          <input
+            id=${key}
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max=${MAX_PIECE_COUNT}
+            .value=${String(count)}
+            aria-invalid=${error ? 'true' : 'false'}
+            @input=${(event: Event) =>
+              this.setCount(key, (event.target as HTMLInputElement).value)}
+          />
+          <button
+            type="button"
+            aria-label="Add one ${piece.name}"
+            ?disabled=${count >= MAX_PIECE_COUNT}
+            @click=${() => this.setCount(key, count + 1)}
+          >
+            +
+          </button>
+        </div>
         ${error ? html`<p class="field-error">${error}</p>` : nothing}
       </div>
     `;

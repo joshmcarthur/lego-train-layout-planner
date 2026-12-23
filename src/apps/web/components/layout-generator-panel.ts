@@ -322,7 +322,7 @@ export class LayoutGeneratorPanel extends LitElement {
                 random inventory preset, or building manually in the editor.
               </p>
               <div class="nav-links">
-                <a href="${base}onboarding/">Edit inventory</a>
+                <a href="${base}onboarding/">Inventory</a>
                 <a href="${base}editor/">Open editor</a>
               </div>
             </div>
@@ -331,7 +331,7 @@ export class LayoutGeneratorPanel extends LitElement {
 
       <div class="nav-links">
         <a href="${base}editor/">Back to editor</a>
-        <a href="${base}onboarding/">Inventory settings</a>
+        <a href="${base}onboarding/">Inventory</a>
       </div>
     `;
   }
