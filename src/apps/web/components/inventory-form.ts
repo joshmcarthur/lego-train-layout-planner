@@ -158,6 +158,14 @@ export class InventoryForm extends LitElement {
       flex-basis: 100%;
     }
 
+    details {
+      margin-top: 0.75rem;
+    }
+
+    summary {
+      cursor: pointer;
+    }
+
     .note {
       margin: 0.5rem 0;
       font-size: 0.875rem;
@@ -236,6 +244,10 @@ export class InventoryForm extends LitElement {
   }
 
   override render() {
+    const pieces = CATALOGUE_V1.all();
+    const extras = pieces.filter((piece) => piece.extra);
+    const ownsExtras = extras.some((piece) => (this.counts[piece.inventoryKey] ?? 0) > 0);
+
     return html`
       <form novalidate @submit=${this.handleSubmit}>
         <div class="random-row">
@@ -270,7 +282,14 @@ export class InventoryForm extends LitElement {
               Clear all
             </button>
           </div>
-          ${CATALOGUE_V1.all().map((piece) => this.renderField(piece))}
+          ${pieces.filter((piece) => !piece.extra).map((piece) => this.renderField(piece))}
+          <details ?open=${ownsExtras}>
+            <summary>Other brands and older track</summary>
+            <p class="note">
+              Place these yourself in the editor. Generated layouts don't use them yet.
+            </p>
+            ${extras.map((piece) => this.renderField(piece))}
+          </details>
           <p class="note" role="status">${this.summary()}</p>
         </section>
 

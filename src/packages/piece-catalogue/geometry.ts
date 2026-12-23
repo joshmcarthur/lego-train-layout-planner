@@ -22,15 +22,15 @@ function curveArcPoints(
   return points;
 }
 
-/** Outer R44 / inner R36 arc footprint for R40 centreline curve (centre south of entry). */
-export function buildCurveOutline(): Point[] {
-  const centre = { x: 0, y: R };
-  const startAngle = Math.atan2(-R, 0);
+/** Footprint of an 8-wide 22.5° curve; radius is to the centreline, centre south of entry. */
+export function buildCurveOutline(radius: number = R): Point[] {
+  const centre = { x: 0, y: radius };
+  const startAngle = -Math.PI / 2;
   const sweep = (ARC_DEGREES * Math.PI) / 180;
   const segments = 8;
 
-  const outer = curveArcPoints(centre, R + 4, startAngle, sweep, segments);
-  const inner = curveArcPoints(centre, R - 4, startAngle + sweep, -sweep, segments);
+  const outer = curveArcPoints(centre, radius + 4, startAngle, sweep, segments);
+  const inner = curveArcPoints(centre, radius - 4, startAngle + sweep, -sweep, segments);
   return [...outer, ...inner];
 }
 

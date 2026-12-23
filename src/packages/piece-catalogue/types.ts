@@ -40,6 +40,8 @@ export interface PieceDefinition {
   name: string;
   category: PieceCategory;
   inventoryKey: string;
+  /** Not in current Lego sets: offered separately. */
+  extra?: true;
   /** Outline polygon in local coords; rasterized per heading for collision. */
   outline: Point[];
   ports: PortDefinition[];

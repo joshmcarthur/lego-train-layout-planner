@@ -14,12 +14,18 @@ export {
   SWITCH_BRANCH_Y,
 } from './geometry.ts';
 export {
+  ALL_PIECES,
   CURVE_R40,
-  MVP_PIECES,
   STRAIGHT_16,
   SWITCH_LEFT,
   SWITCH_RIGHT,
 } from './pieces/index.ts';
+export {
+  CROSSING_16,
+  CURVE_R56,
+  STRAIGHT_4,
+  STRAIGHT_8,
+} from './pieces/third-party.ts';
 export {
   assertHeading,
   ALL_HEADINGS,
