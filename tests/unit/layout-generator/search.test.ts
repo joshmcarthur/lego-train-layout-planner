@@ -8,7 +8,7 @@ import {
 } from '@track-layout/layout-generator';
 import { describe, expect, it } from 'vitest';
 
-import { createLayout } from '../connection-engine/layout-builder.ts';
+import { connectToPort, createLayout } from '../connection-engine/layout-builder.ts';
 
 function inventory(counts: Record<string, number>) {
   return createInventory(counts, CATALOGUE_V1);
@@ -80,8 +80,8 @@ describe('searchLayouts', () => {
     const first = searchLayouts(inv, options);
     const second = searchLayouts(inv, options);
 
-    expect(first.candidates.map((l) => canonicalHash(l))).toEqual(
-      second.candidates.map((l) => canonicalHash(l)),
+    expect(first.candidates.map((l) => canonicalHash(l, CATALOGUE_V1))).toEqual(
+      second.candidates.map((l) => canonicalHash(l, CATALOGUE_V1)),
     );
   }, 15000);
 
@@ -98,6 +98,35 @@ describe('searchLayouts', () => {
 });
 
 describe('canonicalHash', () => {
+  /** A straight with another piece joined to its far end. */
+  function straightThen(pieceId: string, portId: string) {
+    const start = createLayout([
+      { instanceId: 'a', pieceId: 'straight-16', x: 0, y: 0, rotation: 0 },
+    ]);
+    const next = connectToPort(start, { instanceId: 'a', portId: 'b' }, pieceId, portId);
+    return createLayout([...start.placements, next]);
+  }
+
+  it('matches mirror images, but not different track', () => {
+    // Joined by its other end, the same curve bends the other way.
+    const right = canonicalHash(straightThen('curve-r40', 'a'), CATALOGUE_V1);
+    const left = canonicalHash(straightThen('curve-r40', 'b'), CATALOGUE_V1);
+    expect(left).toBe(right);
+    expect(canonicalHash(straightThen('straight-16', 'a'), CATALOGUE_V1)).not.toBe(right);
+  });
+
+  it('matches mirrored switches, which are different pieces', () => {
+    expect(canonicalHash(straightThen('switch-left', 'a'), CATALOGUE_V1)).toBe(
+      canonicalHash(straightThen('switch-right', 'a'), CATALOGUE_V1),
+    );
+  });
+
+  it('matches the same track laid from either end', () => {
+    expect(canonicalHash(straightThen('straight-16', 'b'), CATALOGUE_V1)).toBe(
+      canonicalHash(straightThen('straight-16', 'a'), CATALOGUE_V1),
+    );
+  });
+
   it('treats translated layouts as duplicates', () => {
     const layoutA = createLayout([
       {
@@ -133,7 +162,7 @@ describe('canonicalHash', () => {
       },
     ]);
 
-    expect(canonicalHash(layoutA)).toBe(canonicalHash(layoutB));
+    expect(canonicalHash(layoutA, CATALOGUE_V1)).toBe(canonicalHash(layoutB, CATALOGUE_V1));
   });
 });
 
