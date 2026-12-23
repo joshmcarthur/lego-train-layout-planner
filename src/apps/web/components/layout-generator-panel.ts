@@ -7,17 +7,14 @@ import {
   loadInventory,
   saveAutosave,
 } from '@track-layout/persistence';
-import LayoutSearchWorker from '../../../packages/layout-generator/worker.ts?worker';
 import {
   DEFAULT_MAX_NODES_EXPLORED,
   defaultGeneratorOptions,
-  type WorkerDoneMessage,
-  type WorkerProgressMessage,
-  type WorkerRequest,
 } from '@track-layout/layout-generator';
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 
+import { startLayoutSearch } from '../state/layout-search.ts';
 import './layout-candidate-carousel.ts';
 
 type SearchPhase = 'idle' | 'running' | 'done';
@@ -45,7 +42,7 @@ export class LayoutGeneratorPanel extends LitElement {
   @state()
   private selectedIndex: number | null = null;
 
-  private worker: Worker | null = null;
+  private stopSearch: (() => void) | null = null;
   private inventory: Inventory | null = null;
 
   static override styles = css`
@@ -159,15 +156,12 @@ export class LayoutGeneratorPanel extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.terminateWorker();
+    this.endSearch();
   }
 
-  private terminateWorker(): void {
-    if (this.worker) {
-      this.worker.postMessage({ type: 'cancel' } satisfies WorkerRequest);
-      this.worker.terminate();
-      this.worker = null;
-    }
+  private endSearch(): void {
+    this.stopSearch?.();
+    this.stopSearch = null;
   }
 
   private startSearch(): void {
@@ -175,7 +169,7 @@ export class LayoutGeneratorPanel extends LitElement {
       return;
     }
 
-    this.terminateWorker();
+    this.endSearch();
     this.phase = 'running';
     this.explored = 0;
     this.candidates = [];
@@ -183,43 +177,33 @@ export class LayoutGeneratorPanel extends LitElement {
     this.exhausted = false;
     this.selectedIndex = null;
 
-    this.worker = new LayoutSearchWorker();
-
-    this.worker.onmessage = (event: MessageEvent<WorkerProgressMessage | WorkerDoneMessage>) => {
-      const data = event.data;
-      if (data.status === 'progress') {
-        this.explored = data.explored;
-        return;
-      }
-
-      this.phase = 'done';
-      this.candidates = data.candidates;
-      this.exhausted = data.exhausted;
-      this.message = data.message ?? '';
-      this.explored = data.explored;
-      this.terminateWorker();
-    };
-
-    this.worker.onerror = () => {
-      this.phase = 'done';
-      this.message = 'Generation failed';
-      this.terminateWorker();
-    };
-
-    const options = defaultGeneratorOptions({
-      preferClosedLoops: this.preferClosedLoops,
-      seed: Date.now(),
-    });
-
-    this.worker.postMessage({
-      type: 'search',
-      inventory: this.inventory,
-      options,
-    } satisfies WorkerRequest);
+    this.stopSearch = startLayoutSearch(
+      this.inventory,
+      defaultGeneratorOptions({
+        preferClosedLoops: this.preferClosedLoops,
+        seed: Date.now(),
+      }),
+      {
+        onProgress: (explored) => {
+          this.explored = explored;
+        },
+        onDone: (result) => {
+          this.phase = 'done';
+          this.candidates = result.candidates;
+          this.exhausted = result.exhausted;
+          this.message = result.message ?? '';
+          this.explored = result.explored;
+        },
+        onError: () => {
+          this.phase = 'done';
+          this.message = 'Generation failed';
+        },
+      },
+    );
   }
 
   private cancelSearch(): void {
-    this.terminateWorker();
+    this.endSearch();
     this.phase = 'done';
     this.exhausted = true;
   }
