@@ -34,17 +34,19 @@ export function buildCurveOutline(): Point[] {
   return [...outer, ...inner];
 }
 
-/** Bounding outline for switch pieces (covers straight and branch routes). */
+/** Switch footprint: the 8-wide straight plus the S-bend branch on one side. */
 export function buildSwitchOutline(branchToSouth: boolean): Point[] {
   const ySign = branchToSouth ? 1 : -1;
   return [
     { x: 0, y: -4 },
     { x: 32, y: -4 },
-    { x: 34, y: 6 * ySign },
-    { x: 32.7, y: 16 * ySign },
-    { x: 24, y: 14 * ySign },
+    { x: 32, y: 4 },
+    { x: 34.22, y: 9.26 },
+    { x: 31.16, y: 16.65 },
+    { x: 21.6, y: 11.2 },
+    { x: 11.4, y: 5.85 },
     { x: 0, y: 4 },
-  ];
+  ].map(({ x, y }) => ({ x, y: y * ySign }));
 }
 
 export const CURVE_EXIT_X = R * Math.sin((ARC_DEGREES * Math.PI) / 180);

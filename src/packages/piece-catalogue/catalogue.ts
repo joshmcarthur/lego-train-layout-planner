@@ -1,7 +1,8 @@
 import { MVP_PIECES } from './pieces/index.ts';
 import type { PieceCatalogue, PieceDefinition } from './types.ts';
 
-export const CATALOGUE_VERSION = 1;
+/** v2: port positions rotate clockwise like headings; v1 rotated them the wrong way. */
+export const CATALOGUE_VERSION = 2;
 
 function validatePieces(pieces: PieceDefinition[]): void {
   const ids = new Set<string>();

@@ -10,11 +10,15 @@ import { assertHeading, POSITION_TOLERANCE } from './types.ts';
 
 const geometryCache = new Map<string, TransformedGeometry>();
 
+/**
+ * Rotate clockwise on screen (+X east, +Y south), matching how headings advance:
+ * rotating {1,0} by heading 4 must give south, {0,1}.
+ */
 export function rotatePoint(point: Point, heading: Heading): Point {
   const { cos, sin } = TRIG_TABLE[heading];
   return {
-    x: point.x * cos + point.y * sin,
-    y: -point.x * sin + point.y * cos,
+    x: point.x * cos - point.y * sin,
+    y: point.x * sin + point.y * cos,
   };
 }
 
