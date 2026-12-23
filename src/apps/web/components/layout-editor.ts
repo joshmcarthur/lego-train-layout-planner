@@ -22,6 +22,12 @@ import './mobile-editor-banner.ts';
 import './save-load-menu.ts';
 import './share-link-button.ts';
 
+/** Whether the event came from inside a matching element, even in a nested component. */
+function startedIn(event: Event, selector: string): boolean {
+  const target = event.composedPath()[0];
+  return target instanceof Element && target.closest(selector) !== null;
+}
+
 @customElement('layout-editor')
 export class LayoutEditor extends LitElement {
   @state()
@@ -184,6 +190,10 @@ export class LayoutEditor extends LitElement {
   }
 
   private handleWindowKeyDown = (event: KeyboardEvent): void => {
+    if (startedIn(event, 'a, button, input, select, summary, dialog')) {
+      // Space types into fields and activates controls.
+      return;
+    }
     if (event.code === 'Space' && !this.spaceHeld) {
       this.spaceHeld = true;
       event.preventDefault();
@@ -197,7 +207,7 @@ export class LayoutEditor extends LitElement {
   };
 
   private handleKeyDown(event: KeyboardEvent): void {
-    if (!this.editorState || this.mobileView) {
+    if (!this.editorState || this.mobileView || startedIn(event, 'input, select, dialog')) {
       return;
     }
 
