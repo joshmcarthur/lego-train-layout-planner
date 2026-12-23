@@ -68,9 +68,9 @@ function mod16(value: number): number {
   return ((value % 16) + 16) % 16;
 }
 
-function slotHeadings(turns: number[], closed: boolean): number[] {
+function slotHeadings(turns: number[], closed: boolean, startHeading = 0): number[] {
   const headings: number[] = [];
-  let heading = 0;
+  let heading = startHeading;
   for (const turn of turns) {
     headings.push(heading);
     heading = mod16(heading + turn);
@@ -147,73 +147,146 @@ function fillSlots(
   return slots;
 }
 
-/** Draw a random loop that closes exactly, or null if the pieces do not suffice. */
-export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan | null {
-  if (available.curves < CURVES_PER_LOOP) {
+/**
+ * A stretch of track that must close on its own. A loop is one section; a figure
+ * of eight will be two, each leaving the crossing and returning at right angles.
+ */
+interface Section {
+  closed: boolean;
+  startHeading: number;
+  /** Way round the section goes: +1 = right, −1 = left. */
+  direction: number;
+  turns: number[];
+  /** Straights along heading h minus those along h + 8; must end at 0. */
+  axis: number[];
+}
+
+function createSection(
+  curves: number,
+  direction: number,
+  startHeading: number,
+  closed: boolean,
+): Section {
+  return {
+    closed,
+    startHeading,
+    direction,
+    turns: new Array<number>(curves).fill(direction),
+    axis: new Array<number>(8).fill(0),
+  };
+}
+
+function advance(section: Section, heading: number, count: number): void {
+  const h = mod16(heading);
+  if (h < 8) {
+    section.axis[h]! += count;
+  } else {
+    section.axis[h - 8]! -= count;
+  }
+}
+
+function sectionHeadings({ turns, closed, startHeading }: Section): number[] {
+  return slotHeadings(turns, closed, startHeading);
+}
+
+/** Insert `depth` curves one way then back; false if no slot has that heading. */
+function insertDetour(
+  section: Section,
+  heading: number,
+  depth: number,
+  firstTurn: number,
+  random: Random,
+): boolean {
+  const options = sectionHeadings(section).flatMap((h, index) => (h === heading ? [index] : []));
+  if (options.length === 0) {
+    return false;
+  }
+  section.turns.splice(
+    random.pick(options),
+    0,
+    ...new Array<number>(depth).fill(firstTurn),
+    ...new Array<number>(depth).fill(-firstTurn),
+  );
+  const highest = firstTurn > 0 ? heading + depth : heading;
+  advance(section, highest + 4 - depth, DETOUR_STRAIGHTS);
+  advance(section, highest + 4, -DETOUR_STRAIGHTS);
+  return true;
+}
+
+/**
+ * Add detours, features and straights so that every section closes exactly.
+ * Returns the slots of each section, or null if the pieces do not suffice.
+ */
+function fillSections(
+  sections: Section[],
+  available: PieceBudget,
+  random: Random,
+): TrackToken[][][] | null {
+  const needed = sections.reduce((sum, { turns }) => sum + turns.length, 0);
+  if (available.curves < needed) {
     return null;
   }
 
   const budget = { ...available };
-  const features = drawFeatures(budget, budget.curves - CURVES_PER_LOOP, random);
-
-  // axis[h] = straights along heading h minus those along h + 8; must end at 0.
-  const axis = new Array<number>(8).fill(0);
-  const advance = (heading: number, count: number): void => {
-    const h = mod16(heading);
-    if (h < 8) {
-      axis[h]! += count;
-    } else {
-      axis[h - 8]! -= count;
-    }
-  };
-
-  const turns = new Array<number>(CURVES_PER_LOOP).fill(1);
-  let curves = budget.curves - CURVES_PER_LOOP;
-
-  const insertDetour = (heading: number, depth: number, firstTurn: number): void => {
-    const headings = slotHeadings(turns, true);
-    const options = headings.flatMap((h, index) => (h === heading ? [index] : []));
-    const at = random.pick(options);
-    turns.splice(
-      at,
-      0,
-      ...new Array<number>(depth).fill(firstTurn),
-      ...new Array<number>(depth).fill(-firstTurn),
-    );
-    const highest = firstTurn > 0 ? heading + depth : heading;
-    advance(highest + 4 - depth, DETOUR_STRAIGHTS);
-    advance(highest + 4, -DETOUR_STRAIGHTS);
-    curves -= 2 * depth;
-  };
+  const features = drawFeatures(budget, budget.curves - needed, random);
+  let curves = budget.curves - needed;
 
   for (let count = 0; count < MAX_DETOURS && curves >= 2 && random.chance(0.8); count++) {
+    const section = random.pick(sections);
     const depth = Math.min(random.pick([1, 2, 2, 3, 4, 4, 4]), Math.floor(curves / 2));
-    const heading = random.int(16);
-    const firstTurn = random.chance(0.7) ? -1 : 1;
-    insertDetour(heading, depth, firstTurn);
+    const heading = random.pick(sectionHeadings(section));
+    const firstTurn = random.chance(0.7) ? -section.direction : section.direction;
+    if (insertDetour(section, heading, depth, firstTurn, random)) {
+      curves -= 2 * depth;
+    }
     // The same detour on the opposite side cancels it without any straights.
-    if (curves >= 2 * depth && random.chance(0.6)) {
-      insertDetour(mod16(heading + 8), depth, firstTurn);
+    if (
+      curves >= 2 * depth &&
+      random.chance(0.6) &&
+      insertDetour(section, mod16(heading + 8), depth, firstTurn, random)
+    ) {
+      curves -= 2 * depth;
     }
   }
 
-  const headings = slotHeadings(turns, true);
-  const slotsByHeading: number[][] = Array.from({ length: 16 }, () => []);
-  headings.forEach((heading, slot) => slotsByHeading[heading]!.push(slot));
-
   const mainAxis = random.int(8);
-  const axes = random.chance(0.6) ? [mainAxis, (mainAxis + 4) % 8] : [mainAxis, random.int(8)];
+  const preferred = random.chance(0.6)
+    ? [mainAxis, (mainAxis + 4) % 8]
+    : [mainAxis, random.int(8)];
 
-  const placed = features.map((feature) => {
-    const heading = mod16(random.pick(axes) + (random.chance(0.5) ? 8 : 0));
-    advance(heading, featureUnits(feature));
-    return { slot: random.pick(slotsByHeading[heading]!), feature };
+  const work = sections.map((section) => {
+    const headings = sectionHeadings(section);
+    const slotsByHeading: number[][] = Array.from({ length: 16 }, () => []);
+    headings.forEach((heading, slot) => slotsByHeading[heading]!.push(slot));
+    // A lobe does not face every way; it always has both ends of axes 0 and 4.
+    const usable = (h: number) =>
+      slotsByHeading[h]!.length > 0 && slotsByHeading[h + 8]!.length > 0;
+    const axes = preferred.filter(usable);
+    return {
+      section,
+      headings,
+      slotsByHeading,
+      axes: axes.length > 0 ? axes : [0, 4],
+      // Keep straights of one heading together so they read as deliberate runs.
+      favourite: slotsByHeading.map((slots) => (slots.length > 0 ? random.pick(slots) : -1)),
+      placed: [] as Array<{ slot: number; feature: Feature }>,
+      straightSlots: [] as number[],
+    };
   });
+  type Work = (typeof work)[number];
 
-  // Keep straights of one heading together so they read as deliberate runs.
-  const favourite = slotsByHeading.map((slots) => random.pick(slots));
-  const straightSlots: number[] = [];
-  const addStraights = (heading: number, count: number): void => {
+  for (const feature of features) {
+    const { section, axes, slotsByHeading, placed } = random.pick(work);
+    const heading = mod16(random.pick(axes) + (random.chance(0.5) ? 8 : 0));
+    advance(section, heading, featureUnits(feature));
+    placed.push({ slot: random.pick(slotsByHeading[heading]!), feature });
+  }
+
+  const addStraights = (
+    { slotsByHeading, favourite, straightSlots }: Work,
+    heading: number,
+    count: number,
+  ): void => {
     for (let i = 0; i < count; i++) {
       straightSlots.push(
         random.chance(0.85) ? favourite[heading]! : random.pick(slotsByHeading[heading]!),
@@ -222,19 +295,26 @@ export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan 
   };
 
   let straights = budget.straights;
-  for (let h = 0; h < 8; h++) {
-    const count = Math.abs(axis[h]!);
-    straights -= count;
-    if (straights < 0) {
-      return null;
+  for (const item of work) {
+    for (let h = 0; h < 8; h++) {
+      const excess = item.section.axis[h]!;
+      if (excess === 0) {
+        continue;
+      }
+      const heading = excess > 0 ? h + 8 : h;
+      straights -= Math.abs(excess);
+      if (straights < 0 || item.slotsByHeading[heading]!.length === 0) {
+        return null;
+      }
+      addStraights(item, heading, Math.abs(excess));
     }
-    addStraights(axis[h]! > 0 ? h + 8 : h, count);
   }
 
   while (straights >= 2 && random.chance(0.97)) {
-    const h = random.pick(axes);
-    addStraights(h, 1);
-    addStraights(h + 8, 1);
+    const item = random.pick(work);
+    const h = random.pick(item.axes);
+    addStraights(item, h, 1);
+    addStraights(item, h + 8, 1);
     straights -= 2;
   }
 
@@ -244,7 +324,16 @@ export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan 
     spur.length += 1;
   }
 
-  return { closed: true, turns, slots: fillSlots(headings, placed, straightSlots, random) };
+  return work.map(({ headings, placed, straightSlots }) =>
+    fillSlots(headings, placed, straightSlots, random),
+  );
+}
+
+/** Draw a random loop that closes exactly, or null if the pieces do not suffice. */
+export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan | null {
+  const loop = createSection(CURVES_PER_LOOP, 1, 0, true);
+  const filled = fillSections([loop], available, random);
+  return filled && { closed: true, turns: loop.turns, slots: filled[0]! };
 }
 
 /** Draw a random end-to-end line. */
