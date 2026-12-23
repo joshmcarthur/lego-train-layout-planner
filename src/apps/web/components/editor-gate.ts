@@ -11,7 +11,9 @@ export class EditorGate extends LitElement {
 
   static override styles = css`
     :host {
-      display: block;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
   `;
 

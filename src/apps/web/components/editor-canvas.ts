@@ -51,7 +51,7 @@ export class EditorCanvas extends LitElement {
   static override styles = css`
     :host {
       display: block;
-      flex: 1;
+      position: relative;
       min-height: 24rem;
       border: 1px solid #ddd;
       border-radius: 0.5rem;
@@ -69,10 +69,10 @@ export class EditorCanvas extends LitElement {
     }
 
     svg {
-      display: block;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      min-height: 24rem;
       touch-action: none;
     }
 
