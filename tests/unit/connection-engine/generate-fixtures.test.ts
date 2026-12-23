@@ -101,7 +101,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('two-straights-valid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Colinear straight join',
       placements: twoStraightsLayout.placements,
       expect: {
@@ -115,7 +115,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('straight-curve-chain-valid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Straight + curve at 22.5° heading',
       placements: straightCurveLayout.placements,
       expect: { valid: true, issues: [{ severity: 'info', code: 'OPEN_END' }] },
@@ -123,7 +123,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('overlap-invalid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Footprint collision',
       placements: overlapLayout.placements,
       expect: { valid: false, issues: [{ severity: 'error', code: 'OVERLAP' }] },
@@ -131,7 +131,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('port-near-miss-invalid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Ports ~0.5 stud apart',
       placements: nearMissLayout.placements,
       expect: { valid: false, issues: [{ severity: 'error', code: 'PORT_NEAR_MISS' }] },
@@ -139,7 +139,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('port-misaligned-invalid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Coincident ports, facings not opposite',
       placements: misalignedLayout.placements,
       expect: { valid: false, issues: [{ severity: 'error', code: 'PORT_MISMATCH' }] },
@@ -147,7 +147,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('curve-loop-valid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Circle of sixteen 22.5° curves',
       placements: curveLoopLayout.placements,
       expect: {
@@ -159,7 +159,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('quarter-turn-valid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Straight, four curves, straight (90° turn)',
       placements: quarterTurnLayout.placements,
       expect: {
@@ -173,7 +173,7 @@ describe('generate layout fixtures', () => {
 
     writeFixture('switch-siding-valid', {
       schemaVersion: 1,
-      catalogueVersion: CATALOGUE_V1.version,
+      catalogueVersion: 1,
       description: 'Switch with siding straight on branch port',
       placements: switchSidingLayout.placements,
       expect: {

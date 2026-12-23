@@ -20,7 +20,7 @@ describe('toolchain smoke', () => {
 
   it('imports domain package barrels', () => {
     expect(pieceCatalogueVersion).toBe('0.1.0');
-    expect(CATALOGUE_V1.version).toBe(2);
+    expect(CATALOGUE_V1.version).toBe(1);
     expect(connectionEngineVersion).toBe('0.1.0');
     expect(typeof validateLayout).toBe('function');
     expect(typeof buildRouteGraph).toBe('function');

@@ -8,7 +8,7 @@ placement set and expected validation / route-graph outcomes.
 ```json
 {
   "schemaVersion": 1,
-  "catalogueVersion": 2,
+  "catalogueVersion": 1,
   "description": "human-readable purpose",
   "placements": [
     {

@@ -116,11 +116,11 @@ describe('layout-store', () => {
 });
 
 describe('migrate', () => {
-  it('passes through valid v1 state, flagging the older catalogue', async () => {
+  it('passes through valid v1 state', async () => {
     const { migrateSerializedState } = await import('@track-layout/persistence');
     const result = migrateSerializedState(golden);
     expect(result?.state).toEqual(golden);
-    expect(result?.catalogueMismatch).toBe(true);
+    expect(result?.catalogueMismatch).toBe(false);
   });
 
   it('rejects invalid schema', async () => {

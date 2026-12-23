@@ -10,9 +10,9 @@ import {
 import type { Heading } from '@track-layout/piece-catalogue';
 
 describe('catalogue', () => {
-  it('exports version 2 with four MVP pieces', () => {
-    expect(CATALOGUE_VERSION).toBe(2);
-    expect(CATALOGUE_V1.version).toBe(2);
+  it('exports version 1 with four MVP pieces', () => {
+    expect(CATALOGUE_VERSION).toBe(1);
+    expect(CATALOGUE_V1.version).toBe(1);
     expect(CATALOGUE_V1.all()).toHaveLength(4);
   });
 
