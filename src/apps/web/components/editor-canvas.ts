@@ -8,8 +8,9 @@ import { validateEditorLayout } from '../state/cached-validation.ts';
 import type { Viewport } from '../state/editor-reducer.ts';
 import { screenToStud } from '../state/snap-placement.ts';
 import { issueMessage } from '../state/validation-messages.ts';
-import { renderGrid, renderValidationOverlay } from '../rendering/render-grid.ts';
+import { GRID, renderValidationOverlay } from '../rendering/render-grid.ts';
 import { renderTrackPiece } from '../rendering/render-track-piece.ts';
+import { trackPieceStyles } from '../rendering/track-piece-styles.ts';
 
 @customElement('editor-canvas')
 export class EditorCanvas extends LitElement {
@@ -49,7 +50,9 @@ export class EditorCanvas extends LitElement {
   @state()
   private panStart = { x: 0, y: 0, panX: 0, panY: 0 };
 
-  static override styles = css`
+  static override styles = [
+    trackPieceStyles,
+    css`
     :host {
       display: block;
       position: relative;
@@ -80,60 +83,13 @@ export class EditorCanvas extends LitElement {
     .grid-minor {
       stroke: var(--color-grid, #e8e8e8);
       stroke-width: 0.05;
+      fill: none;
     }
 
     .grid-major {
       stroke: #d0d0d0;
-      stroke-width: 0.1;
-    }
-
-    .footprint {
-      fill: rgba(74, 74, 74, 0.12);
-      stroke: none;
-    }
-
-    .footprint.ghost {
-      fill: rgba(46, 125, 50, 0.15);
-    }
-
-    .footprint.invalid {
-      fill: rgba(198, 40, 40, 0.12);
-    }
-
-    .rail {
+      stroke-width: 0.2;
       fill: none;
-      stroke: var(--color-rail, #4a4a4a);
-      stroke-width: 1.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .rail.ghost {
-      stroke: var(--color-valid, #2e7d32);
-      opacity: 0.7;
-    }
-
-    .rail.invalid {
-      stroke: var(--color-invalid, #c62828);
-    }
-
-    .sleeper {
-      stroke: var(--color-rail, #4a4a4a);
-      stroke-width: 0.6;
-      opacity: 0.5;
-    }
-
-    .selection-ring {
-      fill: none;
-      stroke: #1565c0;
-      stroke-width: 0.3;
-      stroke-dasharray: 1 0.5;
-    }
-
-    .invalid-ring {
-      fill: none;
-      stroke: var(--color-invalid, #c62828);
-      stroke-width: 0.4;
     }
 
     .open-end {
@@ -157,7 +113,8 @@ export class EditorCanvas extends LitElement {
       font-size: 2.5px;
       font-family: system-ui, sans-serif;
     }
-  `;
+  `,
+  ];
 
   private getSvgPoint(event: MouseEvent): { x: number; y: number } {
     const svgEl = this.renderRoot.querySelector('svg');
@@ -355,7 +312,7 @@ export class EditorCanvas extends LitElement {
         @wheel=${this.handleWheel}
       >
         <g transform=${worldTransform}>
-          ${renderGrid(-16, -16, 96, 96)}
+          ${GRID}
           <g class="layer-footprints">
             ${this.layout.placements.map((placement) =>
               renderTrackPiece(placement, {
