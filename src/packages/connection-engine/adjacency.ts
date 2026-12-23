@@ -2,7 +2,6 @@ import {
   connectorsCompatible,
   oppositeHeading,
   pointsCoincide,
-  POSITION_TOLERANCE,
   type PieceCatalogue,
 } from '@track-layout/piece-catalogue';
 
@@ -17,10 +16,16 @@ export interface AdjacencyResult {
   connectionEdges: ConnectionEdge[];
 }
 
-function bucketKey(x: number, y: number): string {
-  const bx = Math.round(x / POSITION_TOLERANCE);
-  const by = Math.round(y / POSITION_TOLERANCE);
-  return `${bx},${by}`;
+/**
+ * Spatial hash with cells one near-miss radius wide, so every port within the
+ * radius lies in the 3×3 block of cells around the query port.
+ */
+function cellIndex(value: number): number {
+  return Math.floor(value / NEAR_MISS_RADIUS);
+}
+
+function bucketKey(cellX: number, cellY: number): number {
+  return cellX * 0x200000 + cellY;
 }
 
 function portDistance(a: WorldPort, b: WorldPort): number {
@@ -36,11 +41,11 @@ export function portsConnect(a: WorldPort, b: WorldPort): boolean {
   );
 }
 
-function buildSpatialIndex(ports: WorldPort[]): Map<string, WorldPort[]> {
-  const index = new Map<string, WorldPort[]>();
+function buildSpatialIndex(ports: WorldPort[]): Map<number, WorldPort[]> {
+  const index = new Map<number, WorldPort[]>();
 
   for (const port of ports) {
-    const key = bucketKey(port.position.x, port.position.y);
+    const key = bucketKey(cellIndex(port.position.x), cellIndex(port.position.y));
     const bucket = index.get(key);
     if (bucket) {
       bucket.push(port);
@@ -52,44 +57,20 @@ function buildSpatialIndex(ports: WorldPort[]): Map<string, WorldPort[]> {
   return index;
 }
 
-function neighbourBucketKeys(x: number, y: number): string[] {
-  const bx = Math.round(x / POSITION_TOLERANCE);
-  const by = Math.round(y / POSITION_TOLERANCE);
-  const radiusBuckets = Math.ceil(NEAR_MISS_RADIUS / POSITION_TOLERANCE);
-  const keys: string[] = [];
-
-  for (let dx = -radiusBuckets; dx <= radiusBuckets; dx++) {
-    for (let dy = -radiusBuckets; dy <= radiusBuckets; dy++) {
-      keys.push(`${bx + dx},${by + dy}`);
-    }
-  }
-
-  return keys;
-}
-
-function nearbyPorts(port: WorldPort, index: Map<string, WorldPort[]>): WorldPort[] {
-  const seen = new Set<string>();
+function nearbyPorts(port: WorldPort, index: Map<number, WorldPort[]>): WorldPort[] {
+  const cellX = cellIndex(port.position.x);
+  const cellY = cellIndex(port.position.y);
   const nearby: WorldPort[] = [];
 
-  for (const key of neighbourBucketKeys(port.position.x, port.position.y)) {
-    const bucket = index.get(key);
-    if (!bucket) {
-      continue;
-    }
-
-    for (const candidate of bucket) {
-      if (candidate.instanceId === port.instanceId) {
-        continue;
-      }
-
-      const id = portNodeId(candidate.instanceId, candidate.portId);
-      if (seen.has(id)) {
-        continue;
-      }
-
-      if (portDistance(port, candidate) < NEAR_MISS_RADIUS) {
-        seen.add(id);
-        nearby.push(candidate);
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (const candidate of index.get(bucketKey(cellX + dx, cellY + dy)) ?? []) {
+        if (
+          candidate.instanceId !== port.instanceId &&
+          portDistance(port, candidate) < NEAR_MISS_RADIUS
+        ) {
+          nearby.push(candidate);
+        }
       }
     }
   }

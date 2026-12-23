@@ -1,6 +1,5 @@
 import {
   getWorldPorts,
-  validateLayout,
   type Layout,
   type Placement,
 } from '@track-layout/connection-engine';
@@ -11,6 +10,8 @@ import {
   type Heading,
   type PieceCatalogue,
 } from '@track-layout/piece-catalogue';
+
+import { validateEditorLayout } from './cached-validation.ts';
 
 /** Port-driven snap activates when a mating port is within this distance (studs). */
 export const PORT_SNAP_RADIUS = 2;
@@ -30,7 +31,7 @@ function portDistance(
 }
 
 function getOpenPorts(layout: Layout, catalogue: PieceCatalogue) {
-  const result = validateLayout(layout, catalogue);
+  const result = validateEditorLayout(layout);
   const openEnds = result.issues.filter((issue) => issue.code === 'OPEN_END');
   const ports = [];
 

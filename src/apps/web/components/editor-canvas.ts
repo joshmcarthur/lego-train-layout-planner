@@ -4,6 +4,7 @@ import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
+import { validateEditorLayout } from '../state/cached-validation.ts';
 import type { Viewport } from '../state/editor-reducer.ts';
 import { screenToStud } from '../state/snap-placement.ts';
 import { issueMessage } from '../state/validation-messages.ts';
@@ -276,7 +277,7 @@ export class EditorCanvas extends LitElement {
   }
 
   private getOpenEndMarkers() {
-    const result = validateLayout(this.layout, CATALOGUE_V1);
+    const result = validateEditorLayout(this.layout);
     const markers = [];
 
     for (const issue of result.issues) {
