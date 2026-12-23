@@ -5,7 +5,7 @@ export { canonicalHash, isDuplicate } from './dedupe.ts';
 export { frontierKey, getOpenPorts, prioritizeFrontier, sortFrontier } from './frontier.ts';
 export { compareScores, scoreLayout, sortCandidates } from './scoring.ts';
 export { searchLayouts } from './search.ts';
-export { handleWorkerRequest } from './worker.ts';
+export { handleWorkerRequest } from './worker-handler.ts';
 export {
   DEFAULT_MAX_NODES_EXPLORED,
   DEFAULT_MAX_RESULTS,
