@@ -162,8 +162,8 @@ Branch facing differs from straight east port (0) by exactly **1 heading step**
 
 1. **Headings are 16-valued:** integer 0–15; opposite = `(h + 8) % 16`.
 2. **Positions are floats** with 0.01-stud tolerance.
-3. **The generator uses the four pieces above.** A crossing, short straights and
-   R56 curves can be placed by hand; see
+3. **The generator uses the four pieces above and a crossing.** Short straights
+   and R56 curves can be placed by hand; see
    [track data sources](./track-data-sources.md).
 4. **Flex track is post-MVP:** variable geometry does not fit the fixed port model.
 

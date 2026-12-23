@@ -340,7 +340,7 @@ export class InventoryForm extends LitElement {
           <details ?open=${ownsExtras}>
             <summary>Other brands and older track</summary>
             <p class="note">
-              Place these yourself in the editor. Generated layouts don't use them yet.
+              Generated layouts can use a crossing. Place the other pieces yourself in the editor.
             </p>
             ${extras.map((piece) => this.renderField(piece))}
           </details>

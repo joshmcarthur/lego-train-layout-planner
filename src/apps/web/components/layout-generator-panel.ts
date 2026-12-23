@@ -306,7 +306,7 @@ export class LayoutGeneratorPanel extends LitElement {
                 'No valid layout could be found for this inventory within the search limits.'}
               </p>
               <p>
-                Try adding more pieces (a closed loop needs at least 16 curves), using or
+                Try adding more pieces (a closed loop needs at least 16 curves) or
                 building manually in the editor.
               </p>
               <div class="nav-links">

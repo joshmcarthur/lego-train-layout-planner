@@ -9,11 +9,16 @@ import { CATALOGUE_V1, type PieceCatalogue } from '@track-layout/piece-catalogue
 import { canonicalHash } from './dedupe.ts';
 import { CollisionGrid, layTrack, levelHeading, toPlacements } from './lay-track.ts';
 import {
+  canMakeFigureEight,
+  CURVES_PER_FIGURE_EIGHT,
   CURVES_PER_LOOP,
+  drawFigureEightPlan,
   drawLinePlan,
   drawLoopPlan,
   planKey,
+  STRAIGHTS_PER_FIGURE_EIGHT,
   type PieceBudget,
+  type TrackPlan,
 } from './plan.ts';
 import { createRandom } from './random.ts';
 import { pickDiverse, rankPlan, type RankedPlan } from './rank.ts';
@@ -42,12 +47,14 @@ function toBudget(inventory: Inventory): PieceBudget {
   const count = (key: string): number => inventory.counts[key] ?? 0;
   const switchesLeft = Math.min(count('switch-left'), 4);
   const switchesRight = Math.min(count('switch-right'), 4);
+  // Plans hold one crossing at most.
+  const crossings = Math.min(count('crossing-16'), 1);
   const curves = Math.min(count('curve-r40'), 100);
   const straights = Math.min(
     count('straight-16'),
-    MAX_GENERATED_PIECES - switchesLeft - switchesRight - curves,
+    MAX_GENERATED_PIECES - switchesLeft - switchesRight - crossings - curves,
   );
-  return { straights, curves, switchesLeft, switchesRight };
+  return { straights, curves, switchesLeft, switchesRight, crossings };
 }
 
 export function searchLayouts(
@@ -62,7 +69,12 @@ export function searchLayouts(
   const resolved = defaultGeneratorOptions(options);
   const budget = toBudget(inventory);
   const switches = budget.switchesLeft + budget.switchesRight;
-  const totals = { pieces: budget.straights + budget.curves + switches, switches };
+  const canCross = canMakeFigureEight(budget);
+  const totals = {
+    // A crossing with too little track to go round it is no use to any layout.
+    pieces: budget.straights + budget.curves + switches + (canCross ? 1 : 0),
+    switches,
+  };
 
   if (totals.pieces === 0) {
     return emptyResult('No valid layout found');
@@ -75,7 +87,8 @@ export function searchLayouts(
   const seen = new Set<string>();
   const startTime = Date.now();
 
-  let pool: RankedPlan[] = [];
+  const figureEights: RankedPlan[] = [];
+  const others: RankedPlan[] = [];
   let explored = 0;
   let found = 0;
   let lastNewAt = 0;
@@ -93,7 +106,15 @@ export function searchLayouts(
     explored += 1;
 
     const wantLoop = canLoop && (resolved.preferClosedLoops || random.chance(0.5));
-    const plan = wantLoop ? drawLoopPlan(budget, random) : drawLinePlan(budget, random);
+    const eight = wantLoop && canCross && random.chance(0.5);
+    let plan: TrackPlan | null;
+    if (!wantLoop) {
+      plan = drawLinePlan(budget, random);
+    } else if (eight) {
+      plan = drawFigureEightPlan(budget, random);
+    } else {
+      plan = drawLoopPlan(budget, random);
+    }
     if (!plan) {
       continue;
     }
@@ -111,34 +132,47 @@ export function searchLayouts(
 
     found += 1;
     lastNewAt = explored;
+    const pool = eight ? figureEights : others;
     pool.push(rankPlan(plan, track, totals));
     if (pool.length >= 2 * POOL_LIMIT) {
       pool.sort((a, b) => b.score - a.score);
-      pool = pool.slice(0, POOL_LIMIT);
+      pool.length = POOL_LIMIT;
     }
   }
 
-  const candidates: Layout[] = [];
   const hashes = new Set<string>();
-  pickDiverse(pool, resolved.maxResults, ({ plan }) => {
-    const level = levelHeading(layTrack(plan, transits));
-    const layout: Layout = {
-      schemaVersion: LAYOUT_SCHEMA_VERSION,
-      catalogueVersion: catalogue.version,
-      placements: toPlacements(layTrack(plan, transits, level)),
-    };
-    const hash = canonicalHash(layout, catalogue);
-    if (hashes.has(hash)) {
-      return false;
-    }
-    hashes.add(hash);
-    // The connection engine has the final say on every layout shown.
-    if (!validateLayout(layout, catalogue).valid) {
-      return false;
-    }
-    candidates.push(layout);
-    return true;
-  });
+  const pickLayouts = (pool: RankedPlan[]): Layout[] => {
+    const picked: Layout[] = [];
+    pickDiverse(pool, resolved.maxResults, ({ plan }) => {
+      const level = levelHeading(layTrack(plan, transits));
+      const layout: Layout = {
+        schemaVersion: LAYOUT_SCHEMA_VERSION,
+        catalogueVersion: catalogue.version,
+        placements: toPlacements(layTrack(plan, transits, level)),
+      };
+      const hash = canonicalHash(layout, catalogue);
+      if (hashes.has(hash)) {
+        return false;
+      }
+      hashes.add(hash);
+      // The connection engine has the final say on every layout shown.
+      if (!validateLayout(layout, catalogue).valid) {
+        return false;
+      }
+      picked.push(layout);
+      return true;
+    });
+    return picked;
+  };
+
+  // Ranked apart and then alternated, so neither kind crowds out the other.
+  const eights = pickLayouts(figureEights);
+  const rest = pickLayouts(others);
+  const candidates: Layout[] = [];
+  for (let i = 0; i < Math.max(eights.length, rest.length); i++) {
+    candidates.push(...eights.slice(i, i + 1), ...rest.slice(i, i + 1));
+  }
+  candidates.length = Math.min(candidates.length, resolved.maxResults);
 
   callbacks?.onProgress?.({ explored, found, elapsedMs: Date.now() - startTime });
 
@@ -147,6 +181,8 @@ export function searchLayouts(
     message = 'No valid layout found';
   } else if (!canLoop) {
     message = `A closed loop needs at least ${CURVES_PER_LOOP} curves and you have ${budget.curves}, so these layouts have open ends.`;
+  } else if (budget.crossings > 0 && !canCross) {
+    message = `Your crossing isn't used: a figure of eight needs at least ${CURVES_PER_FIGURE_EIGHT} curves and ${STRAIGHTS_PER_FIGURE_EIGHT} full straights, and you have ${budget.curves} and ${budget.straights}.`;
   }
 
   return { candidates, exhausted: stoppedEarly, explored, message };

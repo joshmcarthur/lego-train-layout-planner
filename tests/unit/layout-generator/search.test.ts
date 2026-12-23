@@ -151,6 +151,59 @@ describe('generated layouts', () => {
   });
 });
 
+describe('figures of eight', () => {
+  const isEight = (layout: { placements: Array<{ pieceId: string }> }) =>
+    layout.placements.some((p) => p.pieceId === 'crossing-16');
+
+  it('uses the smallest set that can make one', () => {
+    const { candidates } = searchLayouts(
+      inventory({ 'straight-16': 8, 'curve-r40': 24, 'crossing-16': 1 }),
+      { seed: 1 },
+    );
+    const eight = candidates.find(isEight)!;
+    expect(eight.placements).toHaveLength(33);
+    expect(validateLayout(eight, CATALOGUE_V1)).toEqual({ valid: true, issues: [] });
+    expect(buildRouteGraph(eight, CATALOGUE_V1).openEnds).toEqual([]);
+  });
+
+  it.each([1, 2, 3])('are offered alongside plain loops (seed %i)', (seed) => {
+    const counts = {
+      'straight-16': 24,
+      'curve-r40': 36,
+      'switch-left': 1,
+      'switch-right': 1,
+      'crossing-16': 2,
+    };
+    const { candidates } = searchLayouts(inventory(counts), { seed });
+    const eights = candidates.filter(isEight);
+    expect(eights.length).toBeGreaterThanOrEqual(3);
+    expect(eights.length).toBeLessThan(candidates.length);
+    for (const layout of eights) {
+      expect(validateLayout(layout, CATALOGUE_V1).valid).toBe(true);
+      const graph = buildRouteGraph(layout, CATALOGUE_V1);
+      // One circuit through the crossing both ways, not two separate loops.
+      expect(graph.components).toHaveLength(1);
+      expect(graph.closedComponents).toHaveLength(1);
+      const crossing = layout.placements.find((p) => p.pieceId === 'crossing-16')!;
+      expect(graph.openEnds.filter((id) => id.startsWith(`${crossing.instanceId}:`))).toEqual([]);
+      for (const [pieceId, available] of Object.entries(counts)) {
+        const used = layout.placements.filter((p) => p.pieceId === pieceId).length;
+        expect(used).toBeLessThanOrEqual(available);
+      }
+    }
+  });
+
+  it.each([
+    { 'straight-16': 7, 'curve-r40': 24 },
+    { 'straight-16': 8, 'curve-r40': 23 },
+  ])('explain what is missing for %o', (counts) => {
+    const result = searchLayouts(inventory({ ...counts, 'crossing-16': 1 }), { seed: 1 });
+    expect(result.candidates.length).toBeGreaterThan(0);
+    expect(result.candidates.some(isEight)).toBe(false);
+    expect(result.message).toContain('24 curves and 8 full straights');
+  });
+});
+
 describe('canonicalHash', () => {
   it('matches a mirrored layout laid from the other end', () => {
     const right = createLayout([
