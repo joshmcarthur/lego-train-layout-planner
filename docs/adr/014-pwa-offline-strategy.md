@@ -15,9 +15,14 @@ shell after going offline. There is no backend API to cache.
 ### Tooling
 
 Use `vite-plugin-pwa` in the Astro/Vite build (`vite.plugins` in
-`astro.config.mjs`). `@vite-pwa/astro` was not used because its peer range
-does not yet include Astro 7. The service worker is generated at build time
-via Workbox.
+`astro.config.mjs`). The service worker is generated at build time via Workbox.
+
+The plugin normally writes it when Vite's client build ends, but Astro does not
+trigger that step and writes its pages later. A small integration in
+`astro.config.mjs` therefore calls the plugin's `generateSW()` from
+`astro:build:done`. `@vite-pwa/astro` does the same, but the version that
+supports Astro 7 depends on pre-release (0.0.x) packages. Reconsider it once
+those settle.
 
 ### Service worker scope
 
@@ -33,8 +38,9 @@ via Workbox.
 
 ### Update strategy
 
-- `registerType: 'autoUpdate'` with a client-side update toast.
-- On new service worker activation, show: “Update available — refresh” with a
+- `registerType: 'prompt'` with a client-side update toast. `autoUpdate` reloads
+  the page as soon as a new version is ready, which could interrupt an edit.
+- When a new service worker is waiting, show: “Update available — refresh” with a
   Refresh action that calls `updateSW()`.
 
 ### Manifest

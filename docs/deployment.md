@@ -39,7 +39,7 @@ Share links target the editor route, e.g.
 ## PWA
 
 - Manifest: [`public/manifest.webmanifest`](../public/manifest.webmanifest)
-- Service worker: generated at build time by `@vite-pwa/astro` / Workbox
+- Service worker: generated at build time by `vite-plugin-pwa` / Workbox
 - `start_url` and `scope` must include the GitHub Pages base path
 - After deploy, verify installability and offline shell in Chrome DevTools →
   Application
