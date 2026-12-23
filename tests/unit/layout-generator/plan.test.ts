@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CURVES_PER_LOOP,
+  drawLinePlan,
   drawLoopPlan,
+  planKey,
   type PieceBudget,
   type TrackPlan,
 } from '../../../src/packages/layout-generator/plan.ts';
@@ -96,5 +98,47 @@ describe('drawLoopPlan', () => {
   it('needs enough curves for a full turn', () => {
     const budget = { straights: 9, curves: CURVES_PER_LOOP - 1, switchesLeft: 0, switchesRight: 0 };
     expect(drawLoopPlan(budget, createRandom(1))).toBeNull();
+  });
+});
+
+describe('drawLinePlan', () => {
+  it('stays within the pieces available', () => {
+    const budget = { straights: 9, curves: 12, switchesLeft: 1, switchesRight: 2 };
+    const random = createRandom(1);
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const plan = drawLinePlan(budget, random);
+      expect(plan.closed).toBe(false);
+      expect(plan.slots).toHaveLength(plan.turns.length + 1);
+      for (const [piece, count] of Object.entries(countPieces(plan))) {
+        expect(count, piece).toBeLessThanOrEqual(budget[piece as keyof PieceBudget]);
+      }
+    }
+  });
+});
+
+describe('planKey', () => {
+  it('tells apart plans that differ in one detail', () => {
+    const line = (slots: TrackPlan['slots'], turns: number[] = []): TrackPlan => ({
+      closed: false,
+      turns,
+      slots,
+    });
+    const spur = { kind: 'spur', hand: 'left', facing: true, parallel: true, length: 1 } as const;
+    const plans = [
+      line([['straight']]),
+      line([['straight', 'straight']]),
+      line([['straight'], []], [1]),
+      line([['straight'], []], [-1]),
+      line([[], ['straight']], [1]),
+      line([[spur]]),
+      line([[{ ...spur, hand: 'right' }]]),
+      line([[{ ...spur, facing: false }]]),
+      line([[{ ...spur, parallel: false }]]),
+      line([[{ ...spur, length: 2 }]]),
+      line([[{ kind: 'passing', side: 'left', length: 1 }]]),
+      line([[{ kind: 'passing', side: 'right', length: 1 }]]),
+    ];
+    expect(new Set(plans.map(planKey)).size).toBe(plans.length);
+    expect(planKey(line([['straight']]))).toBe(planKey(plans[0]!));
   });
 });

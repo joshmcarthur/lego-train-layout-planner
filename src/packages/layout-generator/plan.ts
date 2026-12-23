@@ -246,3 +246,61 @@ export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan 
 
   return { closed: true, turns, slots: fillSlots(headings, placed, straightSlots, random) };
 }
+
+/** Draw a random end-to-end line. */
+export function drawLinePlan(available: PieceBudget, random: Random): TrackPlan {
+  const budget = { ...available };
+  const features = drawFeatures(budget, budget.curves, random);
+
+  const turns: number[] = [];
+  const sectionSlots = [0];
+  let curves = budget.curves;
+  let direction = random.pick([-1, 1]);
+  while (curves > 0 && random.chance(0.97)) {
+    const arc = Math.min(curves, random.pick([1, 2, 2, 4, 4, 8]));
+    for (let i = 0; i < arc; i++) {
+      turns.push(direction);
+    }
+    curves -= arc;
+    sectionSlots.push(turns.length);
+    if (random.chance(0.4)) {
+      direction = -direction;
+    }
+  }
+
+  const headings = slotHeadings(turns, false);
+  const placed = features.map((feature) => ({ slot: random.pick(sectionSlots), feature }));
+  const straightSlots: number[] = [];
+  let straights = budget.straights;
+  while (straights > 0) {
+    const run = Math.min(straights, 1 + random.int(4));
+    const slot = random.pick(sectionSlots);
+    for (let i = 0; i < run; i++) {
+      straightSlots.push(slot);
+    }
+    straights -= run;
+  }
+
+  return { closed: false, turns, slots: fillSlots(headings, placed, straightSlots, random) };
+}
+
+/** Compact identity of a plan, for skipping exact repeats. */
+export function planKey(plan: TrackPlan): string {
+  let key = plan.closed ? 'o' : '-';
+  plan.slots.forEach((tokens, slot) => {
+    for (const token of tokens) {
+      if (token === 'straight') {
+        key += 's';
+      } else if (token.kind === 'passing') {
+        key += `p${token.side[0]}${token.length}`;
+      } else {
+        key += `b${token.hand[0]}${token.facing ? 'f' : 't'}${token.parallel ? 'p' : 'd'}${token.length}`;
+      }
+    }
+    const turn = plan.turns[slot];
+    if (turn !== undefined) {
+      key += turn > 0 ? 'R' : 'L';
+    }
+  });
+  return key;
+}
