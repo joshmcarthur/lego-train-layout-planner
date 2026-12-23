@@ -11,6 +11,26 @@ test('app shell shows navigation on editor', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Generate' })).toBeVisible();
 });
 
+test('palette and canvas fill the window', async ({ page }) => {
+  await setupInventory(page);
+  await page.goto('editor/');
+  await page.waitForSelector('[data-testid="editor-canvas"]');
+
+  for (const size of [{ width: 1280, height: 800 }, { width: 1600, height: 1100 }]) {
+    await page.setViewportSize(size);
+    const palette = (await page.locator('inventory-palette').boundingBox())!;
+    const canvas = (await page.locator('editor-canvas').boundingBox())!;
+    expect(palette.height).toBeCloseTo(canvas.height, 0);
+    // Only the hint line and page padding remain below.
+    expect(size.height - (canvas.y + canvas.height)).toBeLessThan(72);
+    expect(size.width - (canvas.x + canvas.width)).toBeLessThan(32);
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight,
+    );
+    expect(scrolls).toBe(false);
+  }
+});
+
 test('mobile editor shows view-only banner and hides palette', async ({ page }) => {
   await setupInventory(page);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -42,7 +42,10 @@ export class LayoutEditor extends LitElement {
 
   private unsubscribe: (() => void) | null = null;
   private sessionEpoch = 0;
-  private fittedEpoch = -1;
+  /** Keep a newly opened layout in view until the user moves the view or edits. */
+  private autoFit = false;
+  private canvasObserver = new ResizeObserver(() => this.keepLayoutInView());
+  private observedCanvas: Element | null = null;
   private mobileQuery: MediaQueryList | null = null;
 
   private handleMobileChange = (event: MediaQueryListEvent): void => {
@@ -51,7 +54,9 @@ export class LayoutEditor extends LitElement {
 
   static override styles = css`
     :host {
-      display: block;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
       outline: none;
     }
 
@@ -59,6 +64,12 @@ export class LayoutEditor extends LitElement {
       outline: 2px solid #1565c0;
       outline-offset: 4px;
       border-radius: 0.25rem;
+    }
+
+    .editor {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
 
     .header {
@@ -83,9 +94,9 @@ export class LayoutEditor extends LitElement {
 
     .workspace {
       display: grid;
+      flex: 1;
       grid-template-columns: minmax(12rem, 14rem) 1fr;
       gap: var(--space-2, 1rem);
-      align-items: start;
     }
 
     .workspace.mobile {
@@ -136,6 +147,7 @@ export class LayoutEditor extends LitElement {
     const epoch = getSessionEpoch();
     if (!this.editorState || epoch !== this.sessionEpoch) {
       this.sessionEpoch = epoch;
+      this.autoFit = true;
       this.editorState = createEditorState(current.inventory, current.layout);
       this.syncRemaining();
       return;
@@ -158,6 +170,8 @@ export class LayoutEditor extends LitElement {
     window.removeEventListener('keyup', this.handleWindowKeyUp);
     this.mobileQuery?.removeEventListener('change', this.handleMobileChange);
     this.mobileQuery = null;
+    this.canvasObserver.disconnect();
+    this.observedCanvas = null;
   }
 
   override firstUpdated(): void {
@@ -165,13 +179,23 @@ export class LayoutEditor extends LitElement {
   }
 
   override updated(): void {
-    if (this.fittedEpoch === this.sessionEpoch || !this.editorState) {
+    const canvas = this.renderRoot.querySelector('editor-canvas');
+    if (canvas && canvas !== this.observedCanvas) {
+      this.canvasObserver.disconnect();
+      this.canvasObserver.observe(canvas);
+      this.observedCanvas = canvas;
+    }
+    // Also covers another layout being opened while the canvas stays the same size.
+    this.keepLayoutInView();
+  }
+
+  private keepLayoutInView(): void {
+    if (!this.autoFit || !this.editorState) {
       return;
     }
-    // A newly opened layout may lie outside the default view.
-    this.fittedEpoch = this.sessionEpoch;
+    const { layout, viewport } = this.editorState;
     const { width, height } = this.canvasSize();
-    if (!isLayoutVisible(this.editorState.layout, this.editorState.viewport, width, height)) {
+    if (width > 0 && height > 0 && !isLayoutVisible(layout, viewport, width, height)) {
       this.fitLayout();
     }
   }
@@ -186,12 +210,17 @@ export class LayoutEditor extends LitElement {
       return;
     }
     const { width, height } = this.canvasSize();
-    this.dispatch(
-      editorReducer(this.editorState, {
-        type: 'SET_VIEWPORT',
-        viewport: fitViewport(this.editorState.layout, width, height),
-      }),
-    );
+    const viewport = fitViewport(this.editorState.layout, width, height);
+    const current = this.editorState.viewport;
+    // At minimum zoom a huge layout may still not fit; do not keep retrying.
+    if (
+      viewport.zoom === current.zoom &&
+      viewport.panX === current.panX &&
+      viewport.panY === current.panY
+    ) {
+      return;
+    }
+    this.dispatch(editorReducer(this.editorState, { type: 'SET_VIEWPORT', viewport }));
   }
 
   private syncRemaining(): void {
@@ -210,6 +239,7 @@ export class LayoutEditor extends LitElement {
     this.editorState = state;
     // Panning, zooming and selecting must not trigger saves.
     if (layoutChanged) {
+      this.autoFit = false;
       setLayout(state.layout);
       this.syncRemaining();
     }
@@ -286,6 +316,7 @@ export class LayoutEditor extends LitElement {
         this.dispatch(editorReducer(this.editorState, { type: 'REDO' }));
         break;
       case 'zoom-in':
+        this.autoFit = false;
         this.dispatch(
           editorReducer(this.editorState, {
             type: 'SET_VIEWPORT',
@@ -294,6 +325,7 @@ export class LayoutEditor extends LitElement {
         );
         break;
       case 'zoom-out':
+        this.autoFit = false;
         this.dispatch(
           editorReducer(this.editorState, {
             type: 'SET_VIEWPORT',
@@ -302,6 +334,7 @@ export class LayoutEditor extends LitElement {
         );
         break;
       case 'zoom-fit':
+        this.autoFit = true;
         this.fitLayout();
         break;
       default:
@@ -341,6 +374,7 @@ export class LayoutEditor extends LitElement {
   }
 
   private handleViewportChange(event: CustomEvent<{ viewport: Partial<EditorState['viewport']> }>): void {
+    this.autoFit = false;
     if (!this.editorState) {
       return;
     }
@@ -365,7 +399,7 @@ export class LayoutEditor extends LitElement {
       : [];
 
     return html`
-      <div tabindex="0" @keydown=${this.handleKeyDown}>
+      <div class="editor" tabindex="0" @keydown=${this.handleKeyDown}>
         <fork-banner
           .forkMode=${appState.forkMode}
           .catalogueMismatch=${appState.catalogueMismatch}

@@ -37,9 +37,20 @@ main {
   padding: var(--space-4) var(--space-3);
 }
 
+/* The editor fills the window; it scrolls only when the window is very short. */
+body:has(> main.editor-layout) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 main.editor-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
   max-width: none;
-  padding: var(--space-3);
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 a {

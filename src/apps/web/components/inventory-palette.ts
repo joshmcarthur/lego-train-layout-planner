@@ -16,6 +16,7 @@ export class InventoryPalette extends LitElement {
   static override styles = css`
     :host {
       display: block;
+      overflow-y: auto;
       padding: var(--space-2, 1rem);
       border-radius: 0.5rem;
       background: #fff;
