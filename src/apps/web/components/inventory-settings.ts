@@ -193,7 +193,7 @@ export class InventorySettings extends LitElement {
         ${this.showWarning
           ? html`
               <p class="warning" role="status">
-                If you remove pieces, your current layout may use more than you have.
+                Changes here won't remove any track from your current layout.
               </p>
             `
           : nothing}

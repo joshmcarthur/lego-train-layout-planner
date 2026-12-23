@@ -30,7 +30,7 @@ screen sizes.
   `aria-live` announcements.
 - **Inventory button:** opens the same form in a dialog. When a layout
   has placements (`layout.placements.length > 0`), show a warning banner:
-  "If you remove pieces, your current layout may use more than you have."
+  "Changes here won't remove any track from your current layout."
 - **Desktop-first:** same stacked form on mobile; strict mobile editor posture
   deferred to Plan 08.
 - **Save failures:** if `localStorage` is unavailable, show a non-blocking
