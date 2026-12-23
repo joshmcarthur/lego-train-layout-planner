@@ -18,3 +18,15 @@ test('random inventory generate opens layout in editor', async ({ page }) => {
   await page.waitForSelector('[data-testid="editor-canvas"]');
   await expect(placedPieces(page)).not.toHaveCount(0);
 });
+
+test('thumbnails draw the track', async ({ page }) => {
+  await setupInventory(page);
+  await page.goto('generate/');
+  await page.getByRole('button', { name: 'Generate' }).click();
+
+  // SVG created in the wrong namespace exists in the DOM but has no size.
+  const rail = page.locator('layout-thumbnail path.rail').first();
+  await expect(rail).toBeAttached({ timeout: 30_000 });
+  const box = await rail.boundingBox();
+  expect(Math.max(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThan(0);
+});

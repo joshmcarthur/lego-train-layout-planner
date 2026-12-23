@@ -33,8 +33,11 @@ world content. Design tokens from `src/styles/tokens.css` drive colours.
 
 ## Consequences
 
-- Lit components: `editor-canvas`, `editor-grid`, `track-piece-svg`,
-  `validation-overlay`.
+- One Lit component, `editor-canvas`. SVG children are Lit `svg` template
+  functions (`renderTrackPiece`, `GRID`), shared with thumbnails. Custom
+  elements cannot be used inside an `<svg>`: they are HTML, so nothing draws.
+- The grid is one repeating `<pattern>`, not a line element per stud.
+- The layout is validated once per edit, not on every pointer move or pan.
 - Piece SVG paths live in `src/apps/web/rendering/piece-sprites.ts`.
 - Performance target: 60fps pan/zoom for ≤50 placements; group pieces in `<g>`
   elements.

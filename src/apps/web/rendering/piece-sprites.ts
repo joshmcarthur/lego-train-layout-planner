@@ -1,5 +1,6 @@
 import {
   buildCurveOutline,
+  buildSwitchOutline,
   CURVE_EXIT_X,
   CURVE_EXIT_Y,
   SWITCH_BRANCH_X,
@@ -46,30 +47,23 @@ const STRAIGHT_SPRITE: PieceSprite = {
 const CURVE_SPRITE: PieceSprite = {
   railPath: `M 0 0 A 40 40 0 0 1 ${CURVE_EXIT_X} ${CURVE_EXIT_Y}`,
   footprintPath: pointsToPath(buildCurveOutline()),
-  sleepers: [
-    { x: 0, y: 0, angle: 180 },
-    { x: CURVE_EXIT_X * 0.5, y: CURVE_EXIT_Y * 0.5, angle: 157.5 },
-    { x: CURVE_EXIT_X, y: CURVE_EXIT_Y, angle: 112.5 },
-  ],
+  sleepers: [2.8125, 8.4375, 14.0625, 19.6875].map((degrees) => {
+    const radians = (degrees * Math.PI) / 180;
+    return { x: 40 * Math.sin(radians), y: 40 - 40 * Math.cos(radians), angle: 90 + degrees };
+  }),
 };
 
 function switchSprite(branchY: number): PieceSprite {
+  const side = Math.sign(branchY);
+  // S-bend on the 24–32–40 triangle: out at R40 to (24, 8), then back.
+  const branchPath = `M 0 0 A 40 40 0 0 ${side > 0 ? 1 : 0} 24 ${8 * side} A 40 40 0 0 ${side > 0 ? 0 : 1} ${SWITCH_BRANCH_X} ${branchY}`;
   return {
-    railPath: `M 0 0 L 32 0 M 0 0 L ${SWITCH_BRANCH_X} ${branchY}`,
-    footprintPath: pointsToPath([
-      { x: 0, y: -4 },
-      { x: 32, y: -4 },
-      { x: 34, y: branchY > 0 ? 6 : -6 },
-      { x: 32.7, y: branchY > 0 ? 16 : -16 },
-      { x: 24, y: branchY > 0 ? 14 : -14 },
-      { x: 0, y: 4 },
-    ]),
+    railPath: `M 0 0 L 32 0 ${branchPath}`,
+    footprintPath: pointsToPath(buildSwitchOutline(branchY > 0)),
     sleepers: [
-      { x: 4, y: 0, angle: 90 },
-      { x: 12, y: 0, angle: 90 },
-      { x: 20, y: 0, angle: 90 },
-      { x: 28, y: 0, angle: 90 },
-      { x: SWITCH_BRANCH_X * 0.6, y: branchY * 0.5, angle: branchY > 0 ? 60 : 120 },
+      ...straightSleepers(32),
+      { x: 24, y: 8 * side, angle: 90 + 36.87 * side },
+      { x: 30, y: 11.6 * side, angle: 90 + 26 * side },
     ],
   };
 }
