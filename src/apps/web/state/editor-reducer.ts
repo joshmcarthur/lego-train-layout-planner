@@ -42,8 +42,10 @@ export type EditorAction =
   | { type: 'UNDO' }
   | { type: 'REDO' };
 
+export const DEFAULT_VIEWPORT: Viewport = { panX: 48, panY: 48, zoom: 6 };
+
 export const ZOOM_MIN = 0.25;
-export const ZOOM_MAX = 4;
+export const ZOOM_MAX = 24;
 
 function emptyLayout(): Layout {
   return {
@@ -91,7 +93,7 @@ function nextRotation(
   return rotations[nextIndex]!;
 }
 
-function clampZoom(zoom: number): number {
+export function clampZoom(zoom: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 }
 
@@ -107,7 +109,7 @@ export function createEditorState(
     selectedPieceId: firstPiece?.id ?? null,
     selectedRotation: firstPiece ? firstAllowedRotation(firstPiece.id, catalogue) : 0,
     selectedInstanceId: null,
-    viewport: { panX: 48, panY: 48, zoom: 6 },
+    viewport: { ...DEFAULT_VIEWPORT },
     history: { past: [], future: [] },
   };
 }

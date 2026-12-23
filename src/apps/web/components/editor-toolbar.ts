@@ -79,7 +79,7 @@ export class EditorToolbar extends LitElement {
       <button type="button" @click=${() => this.dispatchAction('zoom-in')} aria-label="Zoom in">
         +
       </button>
-      <button type="button" @click=${() => this.dispatchAction('zoom-reset')}>Reset zoom</button>
+      <button type="button" @click=${() => this.dispatchAction('zoom-fit')}>Fit to view</button>
     `;
   }
 }

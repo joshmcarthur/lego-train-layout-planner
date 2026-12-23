@@ -5,7 +5,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
 import { validateEditorLayout } from '../state/cached-validation.ts';
-import type { Viewport } from '../state/editor-reducer.ts';
+import { clampZoom, type Viewport } from '../state/editor-reducer.ts';
 import { screenToStud } from '../state/snap-placement.ts';
 import { issueMessage } from '../state/validation-messages.ts';
 import { GRID, renderValidationOverlay } from '../rendering/render-grid.ts';
@@ -225,7 +225,7 @@ export class EditorCanvas extends LitElement {
     const studBefore = this.toStud(point.x, point.y);
 
     const factor = event.deltaY < 0 ? 1.1 : 0.9;
-    const newZoom = this.viewport.zoom * factor;
+    const newZoom = clampZoom(this.viewport.zoom * factor);
 
     const panX = point.x - studBefore.x * newZoom;
     const panY = point.y - studBefore.y * newZoom;
