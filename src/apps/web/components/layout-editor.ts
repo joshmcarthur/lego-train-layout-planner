@@ -1,4 +1,3 @@
-import { validateLayout } from '@track-layout/connection-engine';
 import { getRemainingCounts } from '@track-layout/inventory';
 import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
 import { LitElement, css, html, nothing } from 'lit';
@@ -6,6 +5,7 @@ import { customElement, state } from 'lit/decorators.js';
 
 import { getInventoryShortfall } from './fork-banner.ts';
 import { getState, getSessionEpoch, setLayout, subscribe } from '../state/app-store.ts';
+import { validateEditorLayout } from '../state/cached-validation.ts';
 import {
   createEditorState,
   editorReducer,
@@ -174,10 +174,13 @@ export class LayoutEditor extends LitElement {
   }
 
   private dispatch(state: EditorState): void {
+    const layoutChanged = state.layout !== this.editorState?.layout;
     this.editorState = state;
-    setLayout(state.layout);
-    this.syncRemaining();
-    this.requestUpdate();
+    // Panning, zooming and selecting must not trigger saves.
+    if (layoutChanged) {
+      setLayout(state.layout);
+      this.syncRemaining();
+    }
   }
 
   private handleWindowKeyDown = (event: KeyboardEvent): void => {
@@ -328,7 +331,7 @@ export class LayoutEditor extends LitElement {
     }
 
     const ghost = this.ghostPlacement;
-    const layoutIssues = validateLayout(this.editorState.layout, CATALOGUE_V1);
+    const layoutIssues = validateEditorLayout(this.editorState.layout);
     const appState = getState();
     const shortfalls = appState.inventory
       ? getInventoryShortfall(appState.inventory, this.editorState.layout)
