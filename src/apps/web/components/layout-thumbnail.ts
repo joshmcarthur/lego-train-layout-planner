@@ -24,7 +24,7 @@ export class LayoutThumbnail extends LitElement {
     svg {
       display: block;
       width: 100%;
-      height: 10rem;
+      height: var(--thumbnail-height, 10rem);
       background: #fafafa;
       border-radius: 0.375rem;
     }

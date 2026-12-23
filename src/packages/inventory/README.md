@@ -1,3 +1,3 @@
 # inventory
 
-Piece count tracking and random inventory presets.
+Piece count tracking and the track in real Lego sets.

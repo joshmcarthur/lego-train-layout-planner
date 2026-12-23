@@ -413,6 +413,7 @@ export class LayoutEditor extends LitElement {
             : html`
                 <inventory-palette
                   .remaining=${this.remaining}
+                  .owned=${this.editorState.inventory.counts}
                   .selectedPieceId=${this.editorState.selectedPieceId}
                   @piece-select=${this.handlePieceSelect}
                 ></inventory-palette>

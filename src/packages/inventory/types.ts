@@ -8,19 +8,6 @@ export interface Inventory {
   updatedAt: string;
 }
 
-export type InventoryPresetId = 'small' | 'medium' | 'large';
-
-export interface InventoryPresetRange {
-  min: number;
-  max: number;
-}
-
-export interface InventoryPreset {
-  id: InventoryPresetId;
-  label: string;
-  ranges: Record<string, InventoryPresetRange>;
-}
-
 export type ValidateCountResult =
   | { ok: true; count: number }
   | { ok: false; error: string };

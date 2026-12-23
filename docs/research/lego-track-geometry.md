@@ -162,15 +162,16 @@ Branch facing differs from straight east port (0) by exactly **1 heading step**
 
 1. **Headings are 16-valued:** integer 0–15; opposite = `(h + 8) % 16`.
 2. **Positions are floats** with 0.01-stud tolerance.
-3. **No crossing in MVP inventory.** Schema retains `crossing` category for
-   post-MVP third-party pieces.
+3. **The generator uses the four pieces above.** A crossing, short straights and
+   R56 curves can be placed by hand; see
+   [track data sources](./track-data-sources.md).
 4. **Flex track is post-MVP:** variable geometry does not fit the fixed port model.
 
 ## Prior art
 
 | Tool | Notes |
 |------|-------|
-| **BlueBrick** | Free layout editor; part libraries useful for port cross-check |
+| **BlueBrick** | Free layout editor; part library used to check ports; see [track data sources](./track-data-sources.md) |
 | **Bricklink Studio** | Commercial CAD; proprietary format; no MVP import |
 | **TrackPlan** | Web-based; different geometry model |
 | **BrickTracks / TrixBrix / Fx Bricks** | Third-party R56–R184 curves at 22.5°; post-MVP extensibility |

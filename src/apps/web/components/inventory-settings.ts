@@ -75,6 +75,15 @@ export class InventorySettings extends LitElement {
       color: #5d4037;
     }
 
+    .dialog-header button {
+      font: inherit;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid #ccc;
+      border-radius: 0.375rem;
+      background: #fff;
+      cursor: pointer;
+    }
+
     .dialog-header {
       display: flex;
       justify-content: space-between;
@@ -174,17 +183,17 @@ export class InventorySettings extends LitElement {
   override render() {
     return html`
       <button class="trigger" type="button" @click=${this.openDialog}>
-        Inventory settings
+        Inventory
       </button>
       <dialog @toggle=${this.handleDialogToggle} @keydown=${this.handleDialogKeyDown}>
         <div class="dialog-header">
-          <h2>Edit inventory</h2>
+          <h2>Inventory</h2>
           <button type="button" @click=${this.closeDialog}>Close</button>
         </div>
         ${this.showWarning
           ? html`
               <p class="warning" role="status">
-                Changing inventory may make your current layout invalid.
+                If you remove pieces, your current layout may use more than you have.
               </p>
             `
           : nothing}
@@ -193,7 +202,6 @@ export class InventorySettings extends LitElement {
           : nothing}
         <inventory-form
           .counts=${this.counts}
-          submitLabel="Save"
           @inventory-change=${this.handleChange}
           @inventory-submit=${this.handleSubmit}
         ></inventory-form>

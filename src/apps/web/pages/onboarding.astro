@@ -4,9 +4,16 @@ import { InventoryOnboarding } from '../components/inventory-onboarding';
 import { ShareRedirectGate } from '../components/share-redirect-gate';
 ---
 
-<BaseLayout title="Onboarding — Lego Train Layout Planner">
+<BaseLayout title="Inventory — Lego Train Layout Planner">
   <ShareRedirectGate client:only="lit" />
-  <main>
+  <main class="onboarding-layout">
     <InventoryOnboarding client:only="lit" />
   </main>
 </BaseLayout>
+
+<style>
+  .onboarding-layout {
+    max-width: 72rem;
+    padding-top: 0;
+  }
+</style>

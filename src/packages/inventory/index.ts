@@ -1,12 +1,17 @@
 export const PACKAGE_VERSION = '0.1.0';
 
-export { INVENTORY_PRESETS, getInventoryPreset } from './presets.ts';
-export { randomInRange, randomInventory } from './random.ts';
 export {
   canUsePiece,
   getRemainingCounts,
   subtractForPlacement,
 } from './remaining.ts';
+export {
+  addCounts,
+  countSets,
+  randomCollection,
+  TRACK_SETS,
+  type TrackSet,
+} from './track-sets.ts';
 export {
   INVENTORY_SCHEMA_VERSION,
   MAX_PIECE_COUNT,
@@ -14,9 +19,6 @@ export {
 } from './types.ts';
 export type {
   Inventory,
-  InventoryPreset,
-  InventoryPresetId,
-  InventoryPresetRange,
   ValidateCountResult,
 } from './types.ts';
 export {

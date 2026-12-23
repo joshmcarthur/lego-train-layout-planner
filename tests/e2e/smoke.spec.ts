@@ -30,7 +30,7 @@ test('top bar holds the editor actions', async ({ page }) => {
   await expect(page.getByText('our loop')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
 
-  await nav.getByText('More').click();
+  await nav.getByText('More', { exact: true }).click();
   const download = page.waitForEvent('download');
   await nav.getByRole('button', { name: 'Export JSON' }).click();
   await download;

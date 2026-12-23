@@ -1,8 +1,7 @@
 import {
   buildCurveOutline,
   buildSwitchOutline,
-  CURVE_EXIT_X,
-  CURVE_EXIT_Y,
+  CROSSING_16,
   SWITCH_BRANCH_X,
   SWITCH_BRANCH_Y,
 } from '@track-layout/piece-catalogue';
@@ -33,24 +32,45 @@ function straightSleepers(length: number): PieceSprite['sleepers'] {
   return sleepers;
 }
 
-const STRAIGHT_SPRITE: PieceSprite = {
-  railPath: 'M 0 0 L 16 0',
-  footprintPath: pointsToPath([
-    { x: 0, y: -4 },
-    { x: 16, y: -4 },
-    { x: 16, y: 4 },
-    { x: 0, y: 4 },
-  ]),
-  sleepers: straightSleepers(16),
-};
+function straightSprite(length: number): PieceSprite {
+  return {
+    railPath: `M 0 0 L ${length} 0`,
+    footprintPath: pointsToPath([
+      { x: 0, y: -4 },
+      { x: length, y: -4 },
+      { x: length, y: 4 },
+      { x: 0, y: 4 },
+    ]),
+    sleepers: straightSleepers(length),
+  };
+}
 
-const CURVE_SPRITE: PieceSprite = {
-  railPath: `M 0 0 A 40 40 0 0 1 ${CURVE_EXIT_X} ${CURVE_EXIT_Y}`,
-  footprintPath: pointsToPath(buildCurveOutline()),
-  sleepers: [2.8125, 8.4375, 14.0625, 19.6875].map((degrees) => {
+function curveSprite(radius: number): PieceSprite {
+  const pointAt = (degrees: number) => {
     const radians = (degrees * Math.PI) / 180;
-    return { x: 40 * Math.sin(radians), y: 40 - 40 * Math.cos(radians), angle: 90 + degrees };
-  }),
+    return { x: radius * Math.sin(radians), y: radius - radius * Math.cos(radians) };
+  };
+  const end = pointAt(22.5);
+  const count = Math.round(radius / 10);
+  return {
+    railPath: `M 0 0 A ${radius} ${radius} 0 0 1 ${end.x} ${end.y}`,
+    footprintPath: pointsToPath(buildCurveOutline(radius)),
+    sleepers: Array.from({ length: count }, (_, index) => {
+      const degrees = ((index + 0.5) * 22.5) / count;
+      return { ...pointAt(degrees), angle: 90 + degrees };
+    }),
+  };
+}
+
+const CROSSING_SPRITE: PieceSprite = {
+  railPath: 'M 0 0 L 16 0 M 8 -8 L 8 8',
+  footprintPath: pointsToPath(CROSSING_16.outline),
+  sleepers: [
+    { x: 2, y: 0, angle: 90 },
+    { x: 14, y: 0, angle: 90 },
+    { x: 8, y: -6, angle: 0 },
+    { x: 8, y: 6, angle: 0 },
+  ],
 };
 
 function switchSprite(branchY: number): PieceSprite {
@@ -69,8 +89,12 @@ function switchSprite(branchY: number): PieceSprite {
 }
 
 const SPRITES: Record<string, PieceSprite> = {
-  'straight-16': STRAIGHT_SPRITE,
-  'curve-r40': CURVE_SPRITE,
+  'straight-16': straightSprite(16),
+  'straight-8': straightSprite(8),
+  'straight-4': straightSprite(4),
+  'curve-r40': curveSprite(40),
+  'curve-r56': curveSprite(56),
+  'crossing-16': CROSSING_SPRITE,
   'switch-left': switchSprite(-SWITCH_BRANCH_Y),
   'switch-right': switchSprite(SWITCH_BRANCH_Y),
 };

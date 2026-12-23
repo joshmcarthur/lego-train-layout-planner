@@ -10,10 +10,11 @@ import {
 import type { Heading } from '@track-layout/piece-catalogue';
 
 describe('catalogue', () => {
-  it('exports version 2 with four MVP pieces', () => {
+  it('exports version 2 with every placeable piece', () => {
     expect(CATALOGUE_VERSION).toBe(2);
     expect(CATALOGUE_V1.version).toBe(2);
-    expect(CATALOGUE_V1.all()).toHaveLength(4);
+    expect(CATALOGUE_V1.all().filter((piece) => !piece.extra)).toHaveLength(4);
+    expect(CATALOGUE_V1.all().filter((piece) => piece.extra)).toHaveLength(4);
   });
 
   it('has unique ids and inventory keys', () => {
