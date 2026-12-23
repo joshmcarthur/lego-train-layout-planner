@@ -127,7 +127,7 @@ function tryCollectCandidate(
     return;
   }
 
-  if (isDuplicate(layout, state.seenHashes)) {
+  if (isDuplicate(layout, state.seenHashes, catalogue)) {
     return;
   }
 
