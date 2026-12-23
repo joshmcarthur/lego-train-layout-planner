@@ -1,4 +1,4 @@
-import { buildRouteGraph } from '@track-layout/connection-engine';
+import { buildRouteGraph, validateLayout } from '@track-layout/connection-engine';
 import { createInventory } from '@track-layout/inventory';
 import { CATALOGUE_V1 } from '@track-layout/piece-catalogue';
 import {
@@ -94,6 +94,60 @@ describe('searchLayouts', () => {
     });
 
     expect(result.exhausted).toBe(true);
+  });
+});
+
+describe('generated layouts', () => {
+  const counts = { 'straight-16': 16, 'curve-r40': 24, 'switch-left': 1, 'switch-right': 1 };
+
+  it.each([1, 2, 3])('are valid loops within the inventory (seed %i)', (seed) => {
+    const { candidates } = searchLayouts(inventory(counts), { seed });
+
+    expect(candidates).toHaveLength(12);
+    for (const layout of candidates) {
+      expect(validateLayout(layout, CATALOGUE_V1).valid).toBe(true);
+      const graph = buildRouteGraph(layout, CATALOGUE_V1);
+      expect(graph.components).toHaveLength(1);
+      expect(graph.closedComponents).toHaveLength(1);
+      for (const [pieceId, available] of Object.entries(counts)) {
+        const used = layout.placements.filter((p) => p.pieceId === pieceId).length;
+        expect(used).toBeLessThanOrEqual(available);
+      }
+    }
+    const hashes = candidates.map((layout) => canonicalHash(layout, CATALOGUE_V1));
+    expect(new Set(hashes).size).toBe(candidates.length);
+  });
+
+  it('use most of the pieces', () => {
+    const { candidates } = searchLayouts(inventory(counts), { seed: 1 });
+    expect(candidates[0]!.placements.length).toBeGreaterThanOrEqual(38);
+  });
+
+  it('leave open ends only at spurs', () => {
+    const { candidates } = searchLayouts(
+      inventory({ 'straight-16': 12, 'curve-r40': 20 }),
+      { seed: 1 },
+    );
+    for (const layout of candidates) {
+      expect(buildRouteGraph(layout, CATALOGUE_V1).openEnds).toHaveLength(0);
+    }
+  });
+
+  it('explain why a loop is impossible with too few curves', () => {
+    const result = searchLayouts(inventory({ 'straight-16': 4, 'curve-r40': 8 }), { seed: 1 });
+    expect(result.candidates.length).toBeGreaterThan(0);
+    expect(result.message).toContain('at least 16 curves');
+  });
+
+  it('stay within the save limit for the largest inventory', () => {
+    const result = searchLayouts(
+      inventory({ 'straight-16': 999, 'curve-r40': 999, 'switch-left': 999, 'switch-right': 999 }),
+      { seed: 1, maxNodesExplored: 500 },
+    );
+    expect(result.candidates.length).toBeGreaterThan(0);
+    for (const layout of result.candidates) {
+      expect(layout.placements.length).toBeLessThanOrEqual(250);
+    }
   });
 });
 

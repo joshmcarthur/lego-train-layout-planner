@@ -1,64 +1,83 @@
 # ADR-010: Layout generation algorithm
 
-**Status:** Accepted  
+**Status:** Accepted (revised 2026-12-23; replaces greedy backtracking)  
 **Date:** 2026-07-05  
 **Plan:** [Plan 06: Layout generator](../plans/06-layout-generator.md)
 
 ## Context
 
-Given a piece inventory, the app must search for geometrically valid candidate
-layouts with rotation, respecting piece counts. Generation is combinatorially
-explosive; the UI must not freeze. Search must run off the main thread and
-return a bounded set of diverse candidates within a time budget.
+Given a piece inventory, the app must offer a varied set of valid layouts that
+someone would want to build, without freezing the page.
+
+The first version was a depth-first search that added one piece at a time and
+hoped to arrive back at the start. For a medium inventory it searched for
+8 seconds and found no loop. Closing a loop by chance needs both ends to meet
+within 0.01 studs, and search order alone rarely gets there.
 
 ## Decision
 
-Adopt **pluggable greedy backtracking with seed** for MVP.
+**Construct loops that close by definition, then keep the good ones.**
 
-### Phase 1 algorithm
+### Why closure can be guaranteed
 
-1. **Seed placement:** one piece at origin, rotation 0. Seed selection order:
-   straight if available, else curve, else the first inventory key with count
-   > 0. Inventory with all counts 0 returns empty immediately.
-2. **Frontier:** maintain open ports that can accept new pieces.
-3. **Expansion:** for each step, try piece types with remaining count > 0 and
-   all rotations, placing **port-driven** — translate the candidate so its
-   mating port coincides with the frontier port (per ADR 003/004).
-4. **Prune:** `canPlace` branches with error-severity issues.
-5. **Stop when:** max pieces placed, no frontier, or `maxDepth` reached.
-6. **Score:** prefer `closedComponents.length > 0`, then more pieces placed,
-   then fewer open ends.
-7. **Dedup:** canonical hash — translate to minimum corner, generate 32
-   symmetries (16 headings × optional reflection), serialize placements sorted
-   (positions rounded to 0.01 studs), take lexicographically smallest string.
-8. **Limits:** `maxResults=12`, `timeoutMs=8000`, `maxNodesExplored=50000`,
-   `minPieces=2`.
+A curve between headings *k* and *k + 1* moves the track by
+`40 · (n(k) − n(k + 1))` whichever way it turns, where `n(k)` is the unit normal.
+From this:
+
+- Sixteen curves the same way sum to zero: a circle.
+- A *detour* of *d* curves one way then *d* back moves the track by exactly five
+  straights along one heading and minus five along another.
+- A straight cancels a straight pointing the opposite way.
+
+So closing a loop is integer counting: the straights along each of the eight
+axes must sum to zero.
+
+### Algorithm
+
+For each attempt (`plan.ts`, `lay-track.ts`):
+
+1. Choose features: passing loops (one left and one right switch, two curves)
+   and spurs. A feature counts as straights on the main line.
+2. Start from a circle and insert random detours, some paired with their
+   opposite.
+3. Balance every axis with straights; discard if there are too few. Spread the
+   rest in opposite pairs, mostly in long runs.
+4. Lay the pieces and check for overlaps on a reusable typed-array grid.
+
+Then (`rank.ts`):
+
+5. Score by share of pieces used, switches used, and few wiggles or stray single
+   straights.
+6. Pick 12 by score, penalising similarity to those already picked. Skip
+   duplicates under translation, rotation and mirroring.
+7. Turn each so most straights run east–west, and pass it through
+   `validateLayout`, which has the final say.
+
+With fewer than 16 curves the same machinery builds end-to-end lines, and the
+result message says why.
+
+**Limits:** `maxResults=12`, `maxNodesExplored=20000` attempts, `timeoutMs=3000`,
+250 pieces per layout.
 
 ### Worker API
 
-`src/packages/layout-generator/worker.ts` uses raw `postMessage`:
-
-```typescript
-// → { type: 'search', inventory, options, seed }
-// ← { status: 'progress'|'done', candidates, explored, ... }
-```
-
-Domain search code lives in `@track-layout/layout-generator` with no UI
-imports, enabling Web Worker execution per ADR 002.
+`worker.ts` is the `new Worker()` entry; its logic is in `worker-handler.ts` so
+that importing the package on a page does not install a message listener.
 
 ## Alternatives considered
 
 | Alternative | Pros | Cons |
 |-------------|------|------|
-| SAT/CP solver | Optimal | Heavy dependency; hard to ship |
-| Random shuffle only | Fast | Low valid hit rate |
-| Constraint programming (JS) | Flexible | Learning curve |
+| Depth-first search | Simple | Almost never closes a loop |
+| WebAssembly | 2–5× on tight loops | 20,000 attempts already take under a second in TypeScript; adds a toolchain. The old slowness was algorithmic |
+| SAT/CP solver | Complete | Heavy dependency; closure is already solved exactly |
 
 ## Consequences
 
-- Same seed produces identical candidates (deterministic tests).
-- Large inventories may return partial results within timeout.
-- Post-MVP: WASM solver or progressive streaming behind same worker API.
+- The same seed gives the same candidates, unless the time limit is reached.
+- Closures that rely on slack in real track joints are not found.
+- Switches appear only in passing loops and spurs. Loops through a switch's
+  diverging route, crossovers and reversing loops are not generated.
 
 ## References
 

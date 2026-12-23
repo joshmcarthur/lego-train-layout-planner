@@ -16,8 +16,9 @@ often preferred for continuous train operation but open layouts remain useful.
 
 - **Label:** "Prefer closed loops"
 - **Default:** on
-- **Behaviour:** when on, sort candidates with closed loops first; still show
-  open layouts if no closed candidates exist or as lower-ranked results.
+- **Behaviour:** when on, show only closed loops if the inventory allows one
+  (16 curves); otherwise show open layouts and say why. When off, mix loops and
+  end-to-end lines.
 
 ### Generator page (`/generate/`)
 
@@ -45,7 +46,7 @@ JSON only. With ≤12 candidates this is within frame budget.
 ## Consequences
 
 - Generator UX is consistent with editor visual language.
-- Closed-loop toggle affects sort order only, not search pruning.
+- Closed-loop toggle decides what is generated, not just the order.
 - Thumbnail performance can be profiled later without API changes.
 
 ## References

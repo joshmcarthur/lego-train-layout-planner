@@ -2,18 +2,18 @@ import type { Layout } from '@track-layout/connection-engine';
 import type { Inventory } from '@track-layout/inventory';
 
 export const DEFAULT_MAX_RESULTS = 12;
-export const DEFAULT_TIMEOUT_MS = 8000;
-export const DEFAULT_MAX_NODES_EXPLORED = 50000;
+export const DEFAULT_TIMEOUT_MS = 3000;
+export const DEFAULT_MAX_NODES_EXPLORED = 20000;
 export const DEFAULT_MIN_PIECES = 2;
 
 export interface GeneratorOptions {
   maxResults: number;
   timeoutMs: number;
+  /** Random layouts attempted. */
   maxNodesExplored: number;
   preferClosedLoops: boolean;
   /** A lone piece is valid but not an interesting candidate. */
   minPieces: number;
-  maxDepth?: number;
   seed?: number;
 }
 
@@ -25,16 +25,10 @@ export interface GeneratorProgress {
 
 export interface GeneratorResult {
   candidates: Layout[];
+  /** Stopped by the time limit or a cancel, so more might have been found. */
   exhausted: boolean;
   explored: number;
   message?: string;
-}
-
-export interface SearchContext {
-  inventory: Inventory;
-  options: GeneratorOptions;
-  signal?: AbortSignal;
-  onProgress?: (progress: GeneratorProgress) => void;
 }
 
 export type WorkerSearchRequest = {
