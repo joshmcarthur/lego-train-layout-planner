@@ -131,7 +131,13 @@ export class LayoutCandidateCarousel extends LitElement {
               <layout-thumbnail .layout=${layout}></layout-thumbnail>
               <div class="meta">
                 <span>${layout.placements.length} pieces</span>
-                ${closed ? html`<span class="badge">Closed loop</span>` : nothing}
+                ${closed
+                  ? html`<span class="badge">
+                      ${layout.placements.some(({ pieceId }) => pieceId === 'crossing-16')
+                        ? 'Figure of eight'
+                        : 'Closed loop'}
+                    </span>`
+                  : nothing}
               </div>
               <button type="button" @click=${(e: Event) => {
                 e.stopPropagation();

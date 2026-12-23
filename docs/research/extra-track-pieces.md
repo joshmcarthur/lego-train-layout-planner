@@ -34,4 +34,5 @@ defined from their radius and length, and BlueBrick is only a check.
 - **Half curves** (11.25°) have the same problem.
 - **Flexible track** (88492) has no fixed shape.
 
-These pieces are placed by hand; generated layouts do not use them yet.
+The generator can use one crossing, for a figure of eight. The other pieces are
+placed by hand.

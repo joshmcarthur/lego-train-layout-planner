@@ -102,11 +102,28 @@ export function layTrack(
     layStraights(branch, feature.length);
   };
 
+  let crossing = -1;
+  const layCrossing = (cursor: Cursor): void => {
+    if (crossing < 0) {
+      lay(cursor, 'crossing');
+      crossing = cursor.piece;
+      return;
+    }
+    // Second time over: the piece is already there, so just run across it.
+    const { exitX, exitY } = transits.crossing[cursor.heading]!;
+    link(cursor.piece, crossing);
+    cursor.x += exitX;
+    cursor.y += exitY;
+    cursor.piece = crossing;
+  };
+
   const main: Cursor = { x: 0, y: 0, heading: startHeading, piece: -1 };
   plan.slots.forEach((tokens, slot) => {
     for (const token of tokens) {
       if (token === 'straight') {
         lay(main, 'straight');
+      } else if (token === 'crossing') {
+        layCrossing(main);
       } else if (token.kind === 'passing') {
         layPassingLoop(main, token);
       } else {

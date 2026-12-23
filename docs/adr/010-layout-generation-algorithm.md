@@ -32,13 +32,23 @@ From this:
 So closing a loop is integer counting: the straights along each of the eight
 axes must sum to zero.
 
+### Figures of eight
+
+With a crossing, the track is one circuit made of two lobes. Each lobe leaves the
+crossing, turns through 270° (twelve curves) and returns at right angles. The
+curves end 40 studs back along each arm and the crossing covers 8 of them,
+leaving 32 studs, exactly two straights. Each lobe is therefore balanced with the
+same counting, starting from two straights owed on each arm. The minimum is 24
+curves, 8 straights and the crossing. The second lobe turns the other way.
+
 ### Algorithm
 
 For each attempt (`plan.ts`, `lay-track.ts`):
 
 1. Choose features: passing loops (one left and one right switch, two curves)
    and spurs. A feature counts as straights on the main line.
-2. Start from a circle and insert random detours, some paired with their
+2. Start from a circle, or half the time from two lobes if there is a usable
+   crossing, and insert random detours, some paired with their
    opposite.
 3. Balance every axis with straights; discard if there are too few. Spread the
    rest in opposite pairs, mostly in long runs.
@@ -49,7 +59,8 @@ Then (`rank.ts`):
 5. Score by share of pieces used, switches used, and few wiggles or stray single
    straights.
 6. Pick 12 by score, penalising similarity to those already picked. Skip
-   duplicates under translation, rotation and mirroring.
+   duplicates under translation, rotation and mirroring. Figures of eight and
+   other layouts are picked separately and alternated.
 7. Turn each so most straights run east–west, and pass it through
    `validateLayout`, which has the final say.
 
@@ -76,6 +87,8 @@ that importing the package on a page does not install a message listener.
 
 - The same seed gives the same candidates, unless the time limit is reached.
 - Closures that rely on slack in real track joints are not found.
+- At most one crossing is used, and only for a figure of eight. A loop inside a
+  loop is not generated.
 - Switches appear only in passing loops and spurs. Loops through a switch's
   diverging route, crossovers and reversing loops are not generated.
 

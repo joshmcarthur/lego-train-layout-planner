@@ -8,6 +8,7 @@ import {
 /** How a train enters and leaves a piece while a route is being laid. */
 export type Move =
   | 'straight'
+  | 'crossing'
   | 'curve-left'
   | 'curve-right'
   | 'switch-left-facing'
@@ -35,6 +36,7 @@ export interface Transit {
 
 const MOVES: Record<Move, { key: string; entry: string; exit: string }> = {
   straight: { key: 'straight-16', entry: 'a', exit: 'b' },
+  crossing: { key: 'crossing-16', entry: 'a', exit: 'c' },
   // Laid a→b the standard curve turns clockwise, which is right on screen.
   'curve-right': { key: 'curve-r40', entry: 'a', exit: 'b' },
   'curve-left': { key: 'curve-r40', entry: 'b', exit: 'a' },
@@ -58,6 +60,7 @@ function buildTransits(move: Move, catalogue: PieceCatalogue): Transit[] {
     const geometry = getTransformedGeometry(piece, rotation);
     const entryPort = geometry.ports.find((port) => port.id === entry)!;
     const exitPort = geometry.ports.find((port) => port.id === exit)!;
+    // Only read for switches.
     const branchPort = geometry.ports.find((port) => port.id === 'c') ?? exitPort;
 
     byHeading[oppositeHeading(entryPort.facing)] = {

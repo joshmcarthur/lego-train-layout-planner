@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CURVES_PER_LOOP,
+  drawFigureEightPlan,
   drawLinePlan,
   drawLoopPlan,
   planKey,
@@ -36,8 +37,9 @@ function walk(plan: TrackPlan) {
   plan.slots.forEach((tokens, slot) => {
     for (const token of tokens) {
       // A switch is two straights long; a passing loop also has straights between.
+      // A crossing is as long as a straight.
       const straights =
-        token === 'straight' ? 1 : token.kind === 'passing' ? 6 + token.length : 2;
+        typeof token === 'string' ? 1 : token.kind === 'passing' ? 6 + token.length : 2;
       for (let i = 0; i < straights; i++) {
         lay(STRAIGHT_16, 'a', 'b');
       }
@@ -52,10 +54,13 @@ function walk(plan: TrackPlan) {
 }
 
 function countPieces(plan: TrackPlan): PieceBudget {
-  const used = { straights: 0, curves: plan.turns.length, switchesLeft: 0, switchesRight: 0 };
+  const used = { straights: 0, curves: plan.turns.length, switchesLeft: 0, switchesRight: 0, crossings: 0 };
   for (const token of plan.slots.flat()) {
     if (token === 'straight') {
       used.straights += 1;
+    } else if (token === 'crossing') {
+      // Listed once for each way over the piece.
+      used.crossings += 0.5;
     } else if (token.kind === 'passing') {
       used.straights += 2 + 2 * token.length;
       used.curves += 2;
@@ -72,9 +77,9 @@ function countPieces(plan: TrackPlan): PieceBudget {
 
 describe('drawLoopPlan', () => {
   it.each([
-    { straights: 0, curves: 16, switchesLeft: 0, switchesRight: 0 },
-    { straights: 7, curves: 19, switchesLeft: 1, switchesRight: 0 },
-    { straights: 24, curves: 36, switchesLeft: 2, switchesRight: 2 },
+    { straights: 0, curves: 16, switchesLeft: 0, switchesRight: 0, crossings: 0 },
+    { straights: 7, curves: 19, switchesLeft: 1, switchesRight: 0, crossings: 0 },
+    { straights: 24, curves: 36, switchesLeft: 2, switchesRight: 2, crossings: 0 },
   ])('always closes and stays within %o', (budget) => {
     const random = createRandom(1);
     let drawn = 0;
@@ -96,14 +101,41 @@ describe('drawLoopPlan', () => {
   });
 
   it('needs enough curves for a full turn', () => {
-    const budget = { straights: 9, curves: CURVES_PER_LOOP - 1, switchesLeft: 0, switchesRight: 0 };
+    const budget = { straights: 9, curves: CURVES_PER_LOOP - 1, switchesLeft: 0, switchesRight: 0, crossings: 0 };
     expect(drawLoopPlan(budget, createRandom(1))).toBeNull();
+  });
+});
+
+describe('drawFigureEightPlan', () => {
+  it.each([
+    { straights: 8, curves: 24, switchesLeft: 0, switchesRight: 0, crossings: 1 },
+    { straights: 30, curves: 40, switchesLeft: 2, switchesRight: 2, crossings: 1 },
+  ])('always closes, crosses itself once and stays within %o', (budget) => {
+    const random = createRandom(1);
+    let drawn = 0;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const plan = drawFigureEightPlan(budget, random);
+      if (!plan) {
+        continue;
+      }
+      drawn += 1;
+      const end = walk(plan);
+      expect(end.x).toBeCloseTo(0, 6);
+      expect(end.y).toBeCloseTo(0, 6);
+      expect(end.heading).toBe(0);
+      const used = countPieces(plan);
+      expect(used.crossings).toBe(1);
+      for (const [piece, count] of Object.entries(used)) {
+        expect(count, piece).toBeLessThanOrEqual(budget[piece as keyof PieceBudget]);
+      }
+    }
+    expect(drawn).toBeGreaterThan(50);
   });
 });
 
 describe('drawLinePlan', () => {
   it('stays within the pieces available', () => {
-    const budget = { straights: 9, curves: 12, switchesLeft: 1, switchesRight: 2 };
+    const budget = { straights: 9, curves: 12, switchesLeft: 1, switchesRight: 2, crossings: 0 };
     const random = createRandom(1);
     for (let attempt = 0; attempt < 500; attempt++) {
       const plan = drawLinePlan(budget, random);
