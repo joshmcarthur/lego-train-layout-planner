@@ -7,20 +7,35 @@ online.
 
 ## Lego set contents
 
-Counts in `src/packages/inventory/track-sets.ts`, taken from search results
-quoting these pages:
+Counts in `src/packages/inventory/track-sets.ts`, checked against the
+[Rebrickable CSV downloads](https://rebrickable.com/downloads/) of 2026-12-23:
 
-| Set | Curved | Straight | Switches | Source |
-|-----|--------|----------|----------|--------|
-| 60197 Passenger Train | 16 | 4 | – | [Lego](https://www.lego.com/en-us/product/60197) |
-| 60198 Cargo Train | 16 | 16 | 1 left | [Lego](https://www.lego.com/product/60198); side from [Toys Period](https://www.toysperiod.com/lego-set-reference/city/lego-60198-cargo-train/) |
-| 60336 Freight Train | 16 | 16 | 1 right | [Lego](https://www.lego.com/product/60336); side from [Brick Owl](https://www.brickowl.com/catalog/lego-freight-train-set-60336/inventory) |
-| 60337 Express Passenger Train | 16 | 8 | – | [Lego](https://www.lego.com/en-us/product/60337) |
-| 60205 Tracks | 4 | 8 | – (8 flexible) | [Lego](https://www.lego.com/product/tracks-60205) |
-| 60238 Switch Tracks | 4 | – | 1 left, 1 right | [Lego](https://www.lego.com/en-us/product/switch-tracks-60238) |
+| Set | Curved | Straight | Left | Right | Flexible |
+|-----|--------|----------|------|-------|----------|
+| [60197 Passenger Train](https://rebrickable.com/sets/60197-1/) | 16 | 4 | – | – | – |
+| [60198 Cargo Train](https://rebrickable.com/sets/60198-1/) | 16 | 16 | 1 | – | – |
+| [60336 Freight Train](https://rebrickable.com/sets/60336-1/) | 16 | 16 | – | 1 | – |
+| [60337 Express Passenger Train](https://rebrickable.com/sets/60337-1/) | 16 | 8 | – | – | – |
+| [60470 Explorer Train](https://rebrickable.com/sets/60470-1/) | 16 | 6 | – | – | – |
+| [60508 Police Train Heist](https://rebrickable.com/sets/60508-1/) | 16 | 6 | – | – | – |
+| [10361 Holiday Express Train](https://rebrickable.com/sets/10361-1/) | 16 | – | – | – | – |
+| [60205 Tracks](https://rebrickable.com/sets/60205-1/) | 4 | 8 | – | – | 8 |
+| [60238 Switch Tracks](https://rebrickable.com/sets/60238-1/) | 4 | – | 1 | 1 | – |
 
-The pages themselves could not be opened from the build environment, so check a
-count against the set's own page before relying on it elsewhere.
+Part numbers counted in each column:
+
+- Curved: `53400`, `2827`
+- Straight: `53401`, `7389`, `2824` (with re-railer), `7442` (with lever)
+- Left switch: `53406`
+- Right switch: `53403`
+- Flexible: `64022`
+
+The planner treats the re-railer and lever pieces as ordinary 16-stud straights.
+Their length has not been checked against a physical piece.
+
+To repeat the check, take `inventories.csv`, `inventory_parts.csv` and
+`parts.csv`. Use the highest inventory version of `<set>-1`, drop spare parts and
+sum `quantity` for the part numbers above.
 
 ## Live lookup
 

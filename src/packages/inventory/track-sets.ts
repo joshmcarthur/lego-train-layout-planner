@@ -31,6 +31,21 @@ export const TRACK_SETS: readonly TrackSet[] = [
     counts: { 'curve-r40': 16, 'straight-16': 8 },
   },
   {
+    id: '60470',
+    name: 'Explorer Train',
+    counts: { 'curve-r40': 16, 'straight-16': 6 },
+  },
+  {
+    id: '60508',
+    name: 'Police Train Heist',
+    counts: { 'curve-r40': 16, 'straight-16': 6 },
+  },
+  {
+    id: '10361',
+    name: 'Holiday Express Train',
+    counts: { 'curve-r40': 16 },
+  },
+  {
     id: '60205',
     name: 'Tracks',
     counts: { 'curve-r40': 4, 'straight-16': 8 },
