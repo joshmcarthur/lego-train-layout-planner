@@ -16,12 +16,8 @@ import {
 import './editor-canvas.ts';
 import './editor-toolbar.ts';
 import './fork-banner.ts';
-import './import-export-menu.ts';
 import './inventory-palette.ts';
-import './layout-library.ts';
 import './mobile-editor-banner.ts';
-import './save-load-menu.ts';
-import './share-link-button.ts';
 
 /** Whether the event came from inside a matching element, even in a nested component. */
 function startedIn(event: Event, selector: string): boolean {
@@ -78,24 +74,15 @@ export class LayoutEditor extends LitElement {
       flex-direction: column;
     }
 
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: var(--space-2, 1rem);
-      margin-bottom: var(--space-2, 1rem);
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-1, 0.5rem);
-      align-items: flex-start;
-    }
-
+    /* The top bar already names the page; keep the heading for screen readers. */
     h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
       margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .workspace {
@@ -115,12 +102,17 @@ export class LayoutEditor extends LitElement {
       }
     }
 
-    .toolbar-row {
-      margin-bottom: 0.75rem;
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-1, 0.5rem) var(--space-2, 1rem);
+      margin-top: 0.75rem;
     }
 
     .hint {
-      margin: 0.75rem 0 0;
+      margin: 0;
       font-size: 0.875rem;
       color: #555;
     }
@@ -418,24 +410,7 @@ export class LayoutEditor extends LitElement {
 
         <mobile-editor-banner .visible=${this.mobileView}></mobile-editor-banner>
 
-        <div class="header">
-          <h1>Editor</h1>
-          <div class="header-actions">
-            <save-load-menu @layout-saved=${() => this.syncFromStore()}></save-load-menu>
-            <share-link-button></share-link-button>
-            <layout-library @layout-opened=${() => this.syncFromStore()}></layout-library>
-            <import-export-menu @layout-imported=${() => this.syncFromStore()}></import-export-menu>
-          </div>
-        </div>
-
-        <div class="toolbar-row">
-          <editor-toolbar
-            .canUndo=${this.editorState.history.past.length > 0}
-            .canRedo=${this.editorState.history.future.length > 0}
-            .zoom=${this.editorState.viewport.zoom}
-            @toolbar-action=${this.handleToolbarAction}
-          ></editor-toolbar>
-        </div>
+        <h1>Editor</h1>
 
         <div class="workspace ${this.mobileView ? 'mobile' : ''}">
           ${this.mobileView
@@ -462,12 +437,20 @@ export class LayoutEditor extends LitElement {
           ></editor-canvas>
         </div>
 
-        <p class="hint" aria-live="polite">
-          ${this.mobileView
-            ? 'Pan and zoom to explore the layout. Use a desktop to place and edit pieces.'
-            : html`Click palette piece, then click grid to place. R or scroll to rotate. Space+drag to pan.
-          ${layoutIssues.valid ? 'Layout valid.' : `${layoutIssues.issues.filter((i) => i.severity === 'error').length} issue(s).`}`}
-        </p>
+        <div class="status-bar">
+          <p class="hint" aria-live="polite">
+            ${this.mobileView
+              ? 'Pan and zoom to explore the layout. Use a desktop to place and edit pieces.'
+              : html`Click palette piece, then click grid to place. R to rotate, scroll to zoom, Space+drag to pan.
+            ${layoutIssues.valid ? 'Layout valid.' : `${layoutIssues.issues.filter((i) => i.severity === 'error').length} issue(s).`}`}
+          </p>
+          <editor-toolbar
+            .canUndo=${this.editorState.history.past.length > 0}
+            .canRedo=${this.editorState.history.future.length > 0}
+            .zoom=${this.editorState.viewport.zoom}
+            @toolbar-action=${this.handleToolbarAction}
+          ></editor-toolbar>
+        </div>
       </div>
     `;
   }

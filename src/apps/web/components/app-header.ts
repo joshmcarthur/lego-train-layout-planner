@@ -2,7 +2,11 @@ import { LitElement, css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 
 import { loadInventory } from '@track-layout/persistence';
+import './import-export-menu.ts';
 import './inventory-settings.ts';
+import './layout-library.ts';
+import './save-load-menu.ts';
+import './share-link-button.ts';
 
 export type AppRoute = 'home' | 'onboarding' | 'editor' | 'generate';
 
@@ -19,18 +23,15 @@ export class AppHeader extends LitElement {
       display: block;
       border-bottom: 1px solid #e0e0e0;
       background: #fff;
-      margin-bottom: var(--space-3, 1.5rem);
+      margin-bottom: var(--space-2, 1rem);
     }
 
     nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--space-2, 1rem);
-      padding: var(--space-2, 1rem) var(--space-3, 1.5rem);
-      max-width: 72rem;
-      margin: 0 auto;
+      gap: var(--space-1, 0.5rem) var(--space-2, 1rem);
+      padding: 0.75rem var(--space-3, 1.5rem);
     }
 
     .brand {
@@ -57,7 +58,11 @@ export class AppHeader extends LitElement {
       font-size: 0.95rem;
     }
 
-    a:hover {
+    a.brand {
+      padding-left: 0;
+    }
+
+    a:not(.brand):hover {
       background: #f5f5f5;
     }
 
@@ -69,6 +74,8 @@ export class AppHeader extends LitElement {
 
     .actions {
       display: flex;
+      flex-wrap: wrap;
+      margin-left: auto;
       align-items: center;
       gap: var(--space-1, 0.5rem);
     }
@@ -115,7 +122,6 @@ export class AppHeader extends LitElement {
       <nav aria-label="Main">
         <a class="brand" href="${base}">Lego Train Layout Planner</a>
         <div class="links">
-          ${this.navLink(`${base}`, 'Home', this.route === 'home')}
           ${this.hasInventory
             ? this.navLink(`${base}editor/`, 'Editor', this.route === 'editor')
             : nothing}
@@ -126,9 +132,19 @@ export class AppHeader extends LitElement {
             ? this.navLink(`${base}onboarding/`, 'Inventory', this.route === 'onboarding')
             : nothing}
         </div>
-        ${this.hasInventory && this.route !== 'onboarding'
-          ? html`<div class="actions"><inventory-settings></inventory-settings></div>`
-          : null}
+        <div class="actions">
+          ${this.route === 'editor'
+            ? html`
+                <save-load-menu></save-load-menu>
+                <layout-library></layout-library>
+                <share-link-button></share-link-button>
+                <import-export-menu></import-export-menu>
+              `
+            : nothing}
+          ${this.hasInventory && this.route !== 'onboarding'
+            ? html`<inventory-settings></inventory-settings>`
+            : nothing}
+        </div>
       </nav>
     `;
   }

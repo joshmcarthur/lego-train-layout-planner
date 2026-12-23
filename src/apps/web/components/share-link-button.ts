@@ -144,7 +144,7 @@ export class ShareLinkButton extends LitElement {
 
   override render() {
     return html`
-      <button type="button" class="share-trigger" @click=${this.handleShare}>Share link</button>
+      <button type="button" class="share-trigger" @click=${this.handleShare}>Share</button>
       ${this.message
         ? html`<div class="toast ${this.message === 'Could not copy link' ? 'error' : ''}" role="status">
             ${this.message}
