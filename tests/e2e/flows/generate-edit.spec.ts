@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { placedPieces, setupInventory } from '../helpers/inventory.ts';
+import { inventoryFixture, placedPieces, setupInventory } from '../helpers/inventory.ts';
 
 test('random inventory generate opens layout in editor', async ({ page }) => {
   await setupInventory(page);
@@ -29,4 +29,25 @@ test('thumbnails draw the track', async ({ page }) => {
   await expect(rail).toBeAttached({ timeout: 30_000 });
   const box = await rail.boundingBox();
   expect(Math.max(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThan(0);
+});
+
+test('enough curves give a full page of closed loops', async ({ page }) => {
+  await setupInventory(page, {
+    ...inventoryFixture,
+    counts: { 'straight-16': 16, 'curve-r40': 24, 'switch-left': 1, 'switch-right': 1 },
+  });
+  await page.goto('generate/');
+  await page.getByRole('button', { name: 'Generate' }).click();
+  await expect(page.getByText('Closed loop', { exact: true })).toHaveCount(12, { timeout: 15_000 });
+
+  await page.getByRole('button', { name: 'Open in editor' }).first().click();
+  await page.waitForURL(/editor\/$/);
+  await expect(page.getByText('Layout valid.')).toBeVisible();
+});
+
+test('too few curves for a loop is explained', async ({ page }) => {
+  await setupInventory(page);
+  await page.goto('generate/');
+  await page.getByRole('button', { name: 'Generate' }).click();
+  await expect(page.getByText(/A closed loop needs at least 16 curves and you have 2/)).toBeVisible();
 });

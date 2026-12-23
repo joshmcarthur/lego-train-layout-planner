@@ -70,16 +70,3 @@ export function canonicalHash(layout: Layout, catalogue: PieceCatalogue): string
 
   return best ?? '';
 }
-
-export function isDuplicate(
-  layout: Layout,
-  seen: Set<string>,
-  catalogue: PieceCatalogue,
-): boolean {
-  const hash = canonicalHash(layout, catalogue);
-  if (seen.has(hash)) {
-    return true;
-  }
-  seen.add(hash);
-  return false;
-}
