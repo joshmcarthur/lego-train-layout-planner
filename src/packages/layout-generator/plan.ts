@@ -11,10 +11,17 @@ import type { Random } from './random.ts';
  * 80 studs along one heading and −80 along another, i.e. 5 straights each.
  * A straight cancels a straight pointing the opposite way. So closing a loop is
  * integer bookkeeping: count straights per axis and make each axis sum to zero.
+ * A figure of eight is two such sums, one for each lobe.
  */
 
 /** Curves in a full turn; fewer cannot close a loop. */
 export const CURVES_PER_LOOP = 16;
+/** Two lobes of 270° each. */
+export const CURVES_PER_FIGURE_EIGHT = 24;
+/** Straights each arm of a figure of eight needs before anything is added. */
+const ARM_STRAIGHTS = 2;
+/** Two lobes with two arms each. */
+export const STRAIGHTS_PER_FIGURE_EIGHT = 4 * ARM_STRAIGHTS;
 /** Straights that offset one end of a detour: 2 × R40 / 16 studs. */
 const DETOUR_STRAIGHTS = 5;
 /** Beyond this many detours a layout only gets more tangled. */
@@ -25,6 +32,7 @@ export interface PieceBudget {
   curves: number;
   switchesLeft: number;
   switchesRight: number;
+  crossings: number;
 }
 
 export type Side = 'left' | 'right';
@@ -48,7 +56,8 @@ export interface Spur {
 }
 
 export type Feature = PassingLoop | Spur;
-export type TrackToken = 'straight' | Feature;
+/** `crossing` appears twice in a plan, once for each way over the same piece. */
+export type TrackToken = 'straight' | 'crossing' | Feature;
 
 export interface TrackPlan {
   closed: boolean;
@@ -148,8 +157,8 @@ function fillSlots(
 }
 
 /**
- * A stretch of track that must close on its own. A loop is one section; a figure
- * of eight will be two, each leaving the crossing and returning at right angles.
+ * A stretch of track that must close on its own: a whole loop, or one lobe of a
+ * figure of eight, which leaves the crossing and comes back at right angles.
  */
 interface Section {
   closed: boolean;
@@ -310,12 +319,21 @@ function fillSections(
     }
   }
 
-  while (straights >= 2 && random.chance(0.97)) {
-    const item = random.pick(work);
-    const h = random.pick(item.axes);
+  // Half the time, lengthen both lobes of a figure of eight alike.
+  const together = work.length > 1 && random.chance(0.5);
+  const lengthen = (item: Work, h: number): void => {
     addStraights(item, h, 1);
     addStraights(item, h + 8, 1);
     straights -= 2;
+  };
+  while (together && straights >= 2 * work.length && random.chance(0.97)) {
+    // The lobes are half-turn images of each other, so the axes match.
+    const h = random.pick([0, 4]);
+    work.forEach((item) => lengthen(item, h));
+  }
+  while (!together && straights >= 2 && random.chance(0.97)) {
+    const item = random.pick(work);
+    lengthen(item, random.pick(item.axes));
   }
 
   // An odd straight cannot go in the loop, but can lengthen a spur.
@@ -334,6 +352,46 @@ export function drawLoopPlan(available: PieceBudget, random: Random): TrackPlan 
   const loop = createSection(CURVES_PER_LOOP, 1, 0, true);
   const filled = fillSections([loop], available, random);
   return filled && { closed: true, turns: loop.turns, slots: filled[0]! };
+}
+
+export function canMakeFigureEight({ crossings, curves, straights }: PieceBudget): boolean {
+  return (
+    crossings > 0 && curves >= CURVES_PER_FIGURE_EIGHT && straights >= STRAIGHTS_PER_FIGURE_EIGHT
+  );
+}
+
+/**
+ * Draw a figure of eight. The first lobe leaves the crossing along heading 0,
+ * turns right through 270° and returns along heading 12. The second carries on
+ * from there, turns left through 270° and returns along heading 0.
+ */
+export function drawFigureEightPlan(available: PieceBudget, random: Random): TrackPlan | null {
+  const lobes = [
+    createSection(CURVES_PER_FIGURE_EIGHT / 2, 1, 0, false),
+    createSection(CURVES_PER_FIGURE_EIGHT / 2, -1, 12, false),
+  ];
+  for (const lobe of lobes) {
+    // The curves end 40 studs back along each arm and the crossing covers 8 of
+    // those, so 32 studs, or two straights, are still to be made up on each.
+    advance(lobe, 8, ARM_STRAIGHTS);
+    advance(lobe, 4, ARM_STRAIGHTS);
+  }
+
+  const filled = fillSections(lobes, available, random);
+  if (!filled) {
+    return null;
+  }
+  const [first, second] = filled as [TrackToken[][], TrackToken[][]];
+  return {
+    closed: true,
+    turns: lobes.flatMap(({ turns }) => turns),
+    slots: [
+      [...second.at(-1)!, 'crossing', ...first[0]!],
+      ...first.slice(1, -1),
+      [...first.at(-1)!, 'crossing', ...second[0]!],
+      ...second.slice(1, -1),
+    ],
+  };
 }
 
 /** Draw a random end-to-end line. */
@@ -380,6 +438,8 @@ export function planKey(plan: TrackPlan): string {
     for (const token of tokens) {
       if (token === 'straight') {
         key += 's';
+      } else if (token === 'crossing') {
+        key += 'x';
       } else if (token.kind === 'passing') {
         key += `p${token.side[0]}${token.length}`;
       } else {

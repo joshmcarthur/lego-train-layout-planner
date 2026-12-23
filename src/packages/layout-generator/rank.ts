@@ -36,7 +36,9 @@ export function rankPlan(
     if (tokens.length === 1 && tokens[0] === 'straight') {
       shortRuns += 1;
     }
-    passing += tokens.filter((token) => token !== 'straight' && token.kind === 'passing').length;
+    passing += tokens.filter(
+      (token) => typeof token === 'object' && token.kind === 'passing',
+    ).length;
   }
 
   const widths: number[] = [];

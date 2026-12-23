@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 
+import type { Inventory } from '../../../src/packages/inventory/index.ts';
 import { INVENTORY_STORAGE_KEY } from '../../../src/packages/persistence/inventory-store.ts';
 
-export const inventoryFixture = {
-  schemaVersion: 1 as const,
+export const inventoryFixture: Inventory = {
+  schemaVersion: 1,
   counts: {
     'straight-16': 4,
     'curve-r40': 2,
@@ -13,8 +14,8 @@ export const inventoryFixture = {
   updatedAt: '2026-07-05T00:00:00.000Z',
 };
 
-export const smallInventoryFixture = {
-  schemaVersion: 1 as const,
+export const smallInventoryFixture: Inventory = {
+  schemaVersion: 1,
   counts: {
     'straight-16': 3,
     'curve-r40': 0,

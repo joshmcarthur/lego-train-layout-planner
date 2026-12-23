@@ -51,3 +51,19 @@ test('too few curves for a loop is explained', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate' }).click();
   await expect(page.getByText(/A closed loop needs at least 16 curves and you have 2/)).toBeVisible();
 });
+
+test('a crossing gives figures of eight that open in the editor', async ({ page }) => {
+  await setupInventory(page, {
+    ...inventoryFixture,
+    counts: { ...inventoryFixture.counts, 'straight-16': 12, 'curve-r40': 24, 'crossing-16': 1 },
+  });
+  await page.goto('generate/');
+  await page.getByRole('button', { name: /generate/i }).click();
+
+  const card = page.getByRole('listitem').filter({ hasText: 'Figure of eight' }).first();
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Open in editor' }).click();
+  await page.waitForURL(/editor\/$/);
+  await expect(placedPieces(page).locator('path[d="M 0 0 L 16 0 M 8 -8 L 8 8"]').first()).toBeVisible();
+  await expect(page.getByText('Layout valid')).toBeVisible();
+});

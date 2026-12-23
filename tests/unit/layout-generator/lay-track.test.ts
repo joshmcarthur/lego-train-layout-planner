@@ -19,7 +19,7 @@ const grid = new CollisionGrid();
 describe('layTrack', () => {
   it('agrees with the connection engine about overlaps and joins', () => {
     const random = createRandom(1);
-    const budget = { straights: 24, curves: 36, switchesLeft: 2, switchesRight: 2 };
+    const budget = { straights: 24, curves: 36, switchesLeft: 2, switchesRight: 2, crossings: 0 };
     const seen = { clear: 0, overlapping: 0 };
     while (seen.clear < 40 || seen.overlapping < 40) {
       const plan = drawLoopPlan(budget, random);
