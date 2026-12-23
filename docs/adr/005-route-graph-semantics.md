@@ -30,10 +30,11 @@ ends) and switches that leave branch ports open on loops.
   - Switch: link common port (`ports[0]`, entry) to each branch port.
   - Crossing: link only opposite port pairs — two independent paths, not a
     degree-4 junction you can turn at.
-- **Closed loop:** a connected component is *closed* if there exists a cycle
-  through connection edges and internal traversal edges. Switch branch ports
-  and siding stubs hanging off the cycle do not disqualify it. A component
-  with no cycle is *open*.
+- **Closed loop:** a connected component is *closed* if a train can run round it
+  forever without reversing. Each step enters a piece through one port and
+  leaves through a port linked to it internally. Switch branch ports and siding
+  stubs hanging off the loop do not disqualify it. A passing siding on an open
+  line is not a loop: going round it means reversing at a switch.
 - **Switch path mode (MVP):** Editor validates geometry only; generator (plan
   06) treats switch as **all branches available** for reachability; optional
   `selectedBranch` on placement post-MVP.
@@ -44,6 +45,7 @@ ends) and switches that leave branch ports open on loops.
 |-------------|------|------|
 | Open ports are errors | Forces tidy loops | Contradicts product vision; any switch layout invalid |
 | Closed = all ports degree 2 | Trivial check | No switch or siding layout can ever be closed |
+| Any undirected cycle | Simple union-find | Counts a passing siding as a loop |
 | Single path per switch only | Simpler train simulation | Harder placement validation |
 | Crossing as degree-4 junction | Uniform graph | Misrepresents topology — trains cannot turn at a crossing |
 

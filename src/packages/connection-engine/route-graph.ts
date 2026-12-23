@@ -12,11 +12,9 @@ import type {
 
 class UnionFind {
   private parent: number[];
-  private hasCycle: boolean[] = [];
 
   constructor(size: number) {
     this.parent = Array.from({ length: size }, (_, index) => index);
-    this.hasCycle = Array.from({ length: size }, () => false);
   }
 
   find(index: number): number {
@@ -30,15 +28,9 @@ class UnionFind {
     const rootA = this.find(a);
     const rootB = this.find(b);
     if (rootA === rootB) {
-      this.hasCycle[rootA] = true;
       return;
     }
     this.parent[rootB] = rootA;
-    this.hasCycle[rootA] = this.hasCycle[rootA] || this.hasCycle[rootB];
-  }
-
-  componentHasCycle(root: number): boolean {
-    return this.hasCycle[root];
   }
 }
 
@@ -83,6 +75,57 @@ function internalEdgesForPiece(
       throw new Error(`Unhandled piece category: ${exhaustive}`);
     }
   }
+}
+
+/**
+ * Ports a train can pass again and again without reversing. A step leaves
+ * through a port, enters the joined piece, and leaves through a port that piece
+ * links internally. Ports that lead nowhere are peeled off until only those
+ * that can run forever remain, so any survivor leads to a continuous loop.
+ */
+function findContinuousPorts(edges: RouteGraphEdge[]): Set<string> {
+  const internal = new Map<string, string[]>();
+  for (const edge of edges) {
+    if (edge.kind === 'internal') {
+      const exits = internal.get(edge.from);
+      if (exits) {
+        exits.push(edge.to);
+      } else {
+        internal.set(edge.from, [edge.to]);
+      }
+    }
+  }
+
+  const onward = new Map<string, number>();
+  const cameFrom = new Map<string, string[]>();
+  for (const edge of edges) {
+    if (edge.kind !== 'connection') {
+      continue;
+    }
+    for (const exit of internal.get(edge.to) ?? []) {
+      onward.set(edge.from, (onward.get(edge.from) ?? 0) + 1);
+      const sources = cameFrom.get(exit);
+      if (sources) {
+        sources.push(edge.from);
+      } else {
+        cameFrom.set(exit, [edge.from]);
+      }
+    }
+  }
+
+  const continuous = new Set(onward.keys());
+  const deadEnds = [...cameFrom.keys()].filter((port) => !continuous.has(port));
+  while (deadEnds.length > 0) {
+    for (const source of cameFrom.get(deadEnds.pop()!) ?? []) {
+      const left = onward.get(source)! - 1;
+      onward.set(source, left);
+      if (left === 0) {
+        continuous.delete(source);
+        deadEnds.push(source);
+      }
+    }
+  }
+  return continuous;
 }
 
 export function buildRouteGraph(layout: Layout, catalogue: PieceCatalogue): RouteGraph {
@@ -155,14 +198,10 @@ export function buildRouteGraph(layout: Layout, catalogue: PieceCatalogue): Rout
   }
 
   const components = [...componentsByRoot.values()].map((group) => [...group].sort());
-  const closedComponents = components.filter((group) => {
-    const first = group[0];
-    const index = nodeIndex.get(first);
-    if (index === undefined) {
-      return false;
-    }
-    return uf.componentHasCycle(uf.find(index));
-  });
+  const continuousPorts = findContinuousPorts(edges);
+  const closedComponents = components.filter((group) =>
+    group.some((nodeId) => continuousPorts.has(nodeId)),
+  );
 
   const connectionEdgeCount = new Map<string, number>();
   for (const edge of connectionEdges) {
